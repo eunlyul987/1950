@@ -1,1 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1950 - 한반도 전선</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f1f5f9;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #map-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: grab;
+        }
+        #map-canvas:active {
+            cursor: grabbing;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.7);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.6);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
 
+    <!-- 상단 커맨드 바 -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+        <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black tracking-wider text-sm sm:text-base">
+                1950
+            </span>
+            <div>
+                <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">한반도 전선 전략 지휘소</h1>
+                <p id="date-display" class="text-[11px] text-slate-400">1950년 6월 25일 · 1일차</p>
+            </div>
+        </div>
+
+        <!-- 자원 현황 -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+            <div class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700/80">
+                <span class="text-slate-400 mr-1">예산</span>
+                <span id="res-budget" class="font-bold text-amber-300">0</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700/80">
+                <span class="text-slate-400 mr-1">군수</span>
+                <span id="res-supply" class="font-bold text-emerald-300">0</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700/80">
+                <span class="text-slate-400 mr-1">인력</span>
+                <span id="res-manpower" class="font-bold text-sky-300">0</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700/80">
+                <span class="text-slate-400 mr-1">연구</span>
+                <span id="res-rp" class="font-bold text-purple-300">0.0</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700/80">
+                <span class="text-slate-400 mr-1">사기</span>
+                <span id="res-morale" class="font-bold text-rose-300">80%</span>
+            </div>
+        </div>
+
+        <!-- 시간 배속 / AUTO / BGM / 저장 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center rounded-lg bg-slate-800 p-0.5 border border-slate-700 text-xs">
+                <button id="spd-0" onclick="setSpeed(0)" class="px-2 py-1 rounded-md font-bold text-slate-300 hover:bg-slate-700">일시정지</button>
+                <button id="spd-1" onclick="setSpeed(1)" class="px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950">1x</button>
+                <button id="spd-2" onclick="setSpeed(2)" class="px-2 py-1 rounded-md font-bold text-slate-300 hover:bg-slate-700">2x</button>
+                <button id="spd-4" onclick="setSpeed(4)" class="px-2 py-1 rounded-md font-bold text-slate-300 hover:bg-slate-700">4x</button>
+                <button id="spd-8" onclick="setSpeed(8)" class="px-2 py-1 rounded-md font-bold text-slate-300 hover:bg-slate-700">8x</button>
+            </div>
+            <button id="auto-combat-btn" onclick="toggleAutoCombat()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-cyan-300">
+                AUTO 전투: OFF
+            </button>
+            <button id="bgm-btn" onclick="toggleBGM()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">
+                BGM: OFF
+            </button>
+            <button onclick="openNewCampaignModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">
+                새 작전
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 전장 레이아웃 -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-[calc(100vh-64px)]">
+        <!-- 전술 지도 영역 -->
+        <section class="lg:col-span-8 flex flex-col rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden min-h-[420px] sm:min-h-[520px]">
+            <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="faction-badge" class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">진영 미선택</span>
+                    <span id="territory-score" class="text-slate-300 font-semibold">아군 0 / 적군 0 (승리 목표: 58거점)</span>
+                    <span class="text-slate-400 hidden sm:inline">클릭: 선택 · 더블클릭: 공격/이동 · 드래그: 이동 · 휠: 확대</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="adjustZoom(0.2)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 font-bold">+</button>
+                    <button onclick="adjustZoom(-0.2)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 font-bold">-</button>
+                    <button onclick="resetMapView()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-bold text-amber-300">화면 맞춤</button>
+                </div>
+            </div>
+
+            <div class="relative flex-1 min-h-[380px]">
+                <canvas id="map-canvas"></canvas>
+
+                <!-- 모바일/빠른 선택 바 -->
+                <div id="quick-action-bar" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:w-80 p-2.5 rounded-xl bg-slate-950/90 border border-slate-700/90 backdrop-blur flex items-center justify-between gap-2 text-xs shadow-xl">
+                    <div class="min-w-0">
+                        <div id="qa-title" class="font-bold text-white truncate">거점 미선택</div>
+                        <div id="qa-sub" class="text-[11px] text-slate-400 truncate">거점을 선택하십시오</div>
+                    </div>
+                    <button id="qa-attack-btn" onclick="executeQuickAttack()" class="shrink-0 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold">
+                        공격
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 우측 지휘 패널 -->
+        <aside class="lg:col-span-4 flex flex-col rounded-2xl bg-slate-900/85 border border-slate-800 overflow-hidden">
+            <!-- 탭 네비게이션 -->
+            <div class="grid grid-cols-4 border-b border-slate-800 bg-slate-900 text-xs font-bold">
+                <button id="tab-node" onclick="switchTab('node')" class="py-2.5 text-amber-300 border-b-2 border-amber-400">거점 지휘</button>
+                <button id="tab-ops" onclick="switchTab('ops')" class="py-2.5 text-slate-400 hover:text-slate-200">작전/지원</button>
+                <button id="tab-tech" onclick="switchTab('tech')" class="py-2.5 text-slate-400 hover:text-slate-200">연구/기록</button>
+                <button id="tab-log" onclick="switchTab('log')" class="py-2.5 text-slate-400 hover:text-slate-200">전황 로그</button>
+            </div>
+
+            <div id="side-panel-content" class="flex-1 p-3.5 overflow-y-auto space-y-3 text-xs max-h-[640px]">
+                <!-- 동적 렌더링 -->
+            </div>
+        </aside>
+    </main>
+
+    <!-- 진영/난이도 시작 모달 -->
+    <div id="start-modal" class="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-slate-700 p-5 sm:p-6 space-y-5 shadow-2xl">
+            <div class="space-y-1">
+                <div class="text-xs font-extrabold tracking-widest text-amber-400">1950 // KOREAN PENINSULA THEATER</div>
+                <h2 class="text-xl sm:text-2xl font-black text-white">전선 지휘 진영 및 난이도 선택</h2>
+                <p class="text-xs sm:text-sm text-slate-300">
+                    72개 전략 거점을 둘러싼 기동전과 고지전, 보급선 유지, 우방국 지원 요청, 역사적 분기 이벤트를 지휘하십시오.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="pick-rok" onclick="selectStartFaction('ROK')" class="p-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border-2 border-sky-500 text-left space-y-1.5 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-base text-sky-300">대한민국국군 (ROK)</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 font-bold">남부/해안 축선</span>
+                    </div>
+                    <p class="text-xs text-slate-300">남부 주요 도시와 항만을 거점으로 방어선을 구축하고, 유엔군·우방국 지원과 북진 기동을 펼칩니다.</p>
+                </button>
+
+                <button id="pick-dprk" onclick="selectStartFaction('DPRK')" class="p-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-rose-400 text-left space-y-1.5 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-base text-rose-300">조선인민군 (DPRK)</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 font-bold">북부/기갑 축선</span>
+                    </div>
+                    <p class="text-xs text-slate-300">북부 산업·산악 거점과 초기 기갑·포병 전력을 바탕으로 남하 축선을 돌파하고 전선을 확장합니다.</p>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <div class="text-xs font-bold text-slate-300">작전 난이도</div>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <button id="diff-cadet" onclick="selectDifficulty('cadet')" class="py-2 px-3 rounded-lg bg-slate-800 border border-slate-700 font-bold text-slate-300">사관후보생 (완화)</button>
+                    <button id="diff-commander" onclick="selectDifficulty('commander')" class="py-2 px-3 rounded-lg bg-amber-500/20 border-2 border-amber-400 font-extrabold text-amber-300">야전사령관 (표준)</button>
+                    <button id="diff-supreme" onclick="selectDifficulty('supreme')" class="py-2 px-3 rounded-lg bg-slate-800 border border-slate-700 font-bold text-slate-300">총사령관 (고난도)</button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button id="btn-continue-saved" onclick="loadCampaignFromStorage()" class="hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-extrabold text-white">
+                    저장된 작전 이어하기
+                </button>
+                <button onclick="beginCampaign()" class="ml-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black shadow-lg">
+                    작전 개시
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 역사 이벤트 모달 -->
+    <div id="event-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-amber-500/40 p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <span id="event-date-tag" class="text-xs font-extrabold text-amber-300">1950.06.25</span>
+                <span id="event-summary" class="text-xs text-slate-400">전장 보고</span>
+            </div>
+            <h3 id="event-title" class="text-lg font-black text-white">역사적 사건</h3>
+            <p id="event-history" class="text-xs sm:text-sm leading-relaxed text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800"></p>
+            <ul id="event-effects" class="text-xs text-emerald-300 space-y-1"></ul>
+            <div class="flex justify-end">
+                <button onclick="closeEventModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black">
+                    작전 계속
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 알림 모달 (alert 대체) -->
+    <div id="msg-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
+            <h4 id="msg-title" class="text-sm font-black text-amber-300">알림</h4>
+            <p id="msg-body" class="text-xs text-slate-200 leading-relaxed"></p>
+            <div class="flex justify-end">
+                <button onclick="closeMsgModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. 역사 이벤트 및 상수 정의
+           ========================================================================= */
+        const HISTORICAL_EVENTS = [
+            { day: 1, title: '1950.06.25 // 38선 전역 충돌 발발', summary: '새벽을 기해 38선 일대에서 대규모 교전이 시작되었습니다.', history: '1950년 6월 25일 새벽, 한반도 전역에서 무력 충돌이 벌어지며 한국전쟁이 시작되었습니다. 초기 기갑과 포병 전력을 앞세운 북진/남하 축선에서 치열한 접전이 전개됩니다.', effects: ['초기 전비 물자 및 사기 세팅 완료', '72개 거점 전선 작전 개시'] },
+            { day: 5, title: '1950.06.29 // 수도 전선 위기 및 방어선 재편', summary: '수도권과 한강 축선을 둘러싼 공방이 격화되고 있습니다.', history: '전쟁 발발 직후 한강 방어선과 중부 축선에서 병력 재편과 지연전이 이어졌습니다. 보급로와 주력 부대의 위치를 점검해야 합니다.', effects: ['예산 +120, 군수 +100 지원'] },
+            { day: 15, title: '1950.07.10 // 다부동·낙동강 요충지 공방', summary: '경북·영남 및 중부 요충지에서 치열한 방어와 돌파전이 벌어집니다.', history: '방어 측이 유리한 지형과 포병 화력을 결합할 때 전선의 내구도가 크게 높아집니다. 반대로 포위된 거점은 보급 차질로 약화됩니다.', effects: ['연구 점수(RP) +12, 인력 +60 지원'] },
+            { day: 45, title: '1950.08.09 // 상륙 및 측면 기동 국면', summary: '해안 항만과 배후 교통로를 활용한 기동 작전의 가치가 커졌습니다.', history: '항만 거점을 확보하면 해로를 통한 물자 유입과 측면 압박이 가능해집니다. 해안선 거점을 눈여겨보십시오.', effects: ['군수 +140, 사기 +6%'] },
+            { day: 95, title: '1950.09.28 // 북부 산악·혹한 전선 변수', summary: '북부 산악 지형과 기상 변화가 부대 기동과 보급에 영향을 줍니다.', history: '장진호·개마고원 일대처럼 험준한 산악과 추위는 병력 소모와 보급선 유지에 큰 시험대가 됩니다.', effects: ['예산 +160, 연구 점수(RP) +15'] },
+            { day: 140, title: '1950.11.12 // 인천·원산 해안 기동 국면', summary: '해상 기동과 항만 확보가 전선 국면을 흔들고 있습니다.', history: '제해권과 항만 거점의 전략적 가치가 부각되며 후방 압박 및 보급선 차단이 핵심 전술로 떠오릅니다.', effects: ['군수 +150, 연구 점수(RP) +10'] },
+            { day: 190, title: '1951.01.01 // 전선 교착과 고지 쟁탈전', summary: '장기전 양상으로 접어들며 고지 방어와 화력전이 중요해졌습니다.', history: '전선이 길어질수록 무리한 돌격보다 탄탄한 참호·포병·보급 관리가 승부를 가릅니다.', effects: ['군수 +180, 인력 +80'] },
+            { day: 380, title: '1951.07.10 // 휴전 협상과 고지전 격화', summary: '협상이 진행되는 와중에도 유리한 전선을 선점하려는 교전이 이어집니다.', history: '고지 하나를 두고 공방이 거듭되며 양측 모두 소모전과 보급전 양상을 띠게 됩니다.', effects: ['예산 +200, 연구 점수(RP) +18'] }
+        ];
+
+        const TECH_LIST = [
+            { id: 'supply_net', name: '전선 보급망 개선', cost: 14, desc: '일일 군수 생산량 +18% 및 고립 소모 완화' },
+            { id: 'artillery_doctrine', name: '집중 포병 교리', cost: 18, desc: '포병 부대 화력 +25% 강화' },
+            { id: 'armor_tactics', name: '기갑 돌파 전술', cost: 22, desc: '기갑 부대 공격력 +25% 강화' },
+            { id: 'fort_engineering', name: '야전 축성 공병', cost: 16, desc: '거점 방어선 내구도 및 방어 효율 +20%' }
+        ];
+
+        const SAVE_STORAGE_KEY = 'korean_war_1950_save_v1';
+        const VICTORY_TARGET = 58;
+
+        /* =========================================================================
+           2. 72개 전략 거점 및 연결망 데이터 (정규화 좌표 x, y: 0.0 ~ 1.0)
+           ========================================================================= */
+        const BASE_NODES = [
+            // 북부 / 압록강 / 함경·평안 축선
+            { id: 'sinuiju', name: '신의주', x: 0.22, y: 0.14, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 5, art: 2, arm: 1, air: 0 } },
+            { id: 'sakju', name: '삭주', x: 0.29, y: 0.12, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'changsong', name: '창성', x: 0.35, y: 0.10, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'manpo', name: '만포', x: 0.43, y: 0.09, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 1, air: 0 } },
+            { id: 'huichon', name: '희천', x: 0.40, y: 0.17, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'kusong', name: '구성', x: 0.28, y: 0.19, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'chongju', name: '정주', x: 0.23, y: 0.22, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'anja', name: '안주', x: 0.29, y: 0.26, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 4, art: 2, arm: 1, air: 0 } },
+            { id: 'kaechon', name: '개천', x: 0.35, y: 0.24, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'sinanju', name: '신안주', x: 0.26, y: 0.29, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'pyongyang', name: '평양', x: 0.32, y: 0.34, owner: 'DPRK', key: true, port: false, fort: 3, units: { inf: 7, art: 3, arm: 2, air: 1 } },
+            { id: 'nampo', name: '남포', x: 0.24, y: 0.36, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 1, air: 0 } },
+            { id: 'songnim', name: '송림', x: 0.29, y: 0.39, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'sariwon', name: '사리원', x: 0.34, y: 0.42, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 4, art: 2, arm: 1, air: 0 } },
+            { id: 'haejut', name: '해주', x: 0.27, y: 0.46, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 1, air: 0 } },
+            { id: 'sinmak', name: '신막', x: 0.40, y: 0.41, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'yangdok', name: '양덕', x: 0.44, y: 0.33, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'changjin', name: '장진호', x: 0.52, y: 0.16, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 5, art: 2, arm: 0, air: 0 } },
+            { id: 'hyesan', name: '혜산', x: 0.56, y: 0.08, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'pungsan', name: '풍산', x: 0.61, y: 0.13, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'hamhung', name: '함흥', x: 0.58, y: 0.23, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 5, art: 2, arm: 1, air: 0 } },
+            { id: 'hungnam', name: '흥남', x: 0.62, y: 0.24, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'sinpo', name: '신포', x: 0.69, y: 0.21, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'tanchon', name: '단천', x: 0.74, y: 0.16, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'kilju', name: '길주', x: 0.79, y: 0.11, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'kimchaek', name: '김책', x: 0.83, y: 0.14, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'chongjin', name: '청진', x: 0.88, y: 0.08, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 5, art: 2, arm: 1, air: 0 } },
+            { id: 'wonsan', name: '원산', x: 0.56, y: 0.35, owner: 'DPRK', key: true, port: true, fort: 2, units: { inf: 5, art: 2, arm: 1, air: 0 } },
+            { id: 'kojo', name: '고저', x: 0.55, y: 0.39, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'tongchon', name: '통천', x: 0.57, y: 0.43, owner: 'DPRK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'kumgang', name: '금강산', x: 0.53, y: 0.45, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'chorwon', name: '철원', x: 0.45, y: 0.47, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 5, art: 2, arm: 2, air: 0 } },
+            { id: 'kaesong', name: '개성', x: 0.37, y: 0.49, owner: 'DPRK', key: true, port: false, fort: 2, units: { inf: 5, art: 2, arm: 2, air: 0 } },
+            { id: 'yonan', name: '연안', x: 0.31, y: 0.50, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'hwachon', name: '화천', x: 0.50, y: 0.49, owner: 'DPRK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+
+            // 중부 / 수도권 / 강원 / 충청 축선
+            { id: 'munsan', name: '문산', x: 0.38, y: 0.53, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'uijeongbu', name: '의정부', x: 0.43, y: 0.53, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 2, arm: 1, air: 0 } },
+            { id: 'seoul', name: '서울', x: 0.41, y: 0.57, owner: 'ROK', key: true, port: false, fort: 3, units: { inf: 7, art: 2, arm: 1, air: 1 } },
+            { id: 'incheon', name: '인천', x: 0.35, y: 0.57, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'suwon', name: '수원', x: 0.41, y: 0.62, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 1, air: 0 } },
+            { id: 'yangpyeong', name: '양평', x: 0.48, y: 0.58, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'chuncheon', name: '춘천', x: 0.49, y: 0.52, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 2, arm: 0, air: 0 } },
+            { id: 'inje', name: '인제', x: 0.53, y: 0.49, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'gangneung', name: '강릉', x: 0.61, y: 0.52, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'samcheok', name: '삼척', x: 0.65, y: 0.58, owner: 'ROK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'wonju', name: '원주', x: 0.52, y: 0.60, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'jecheon', name: '제천', x: 0.55, y: 0.64, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'chungju', name: '충주', x: 0.49, y: 0.65, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'cheongju', name: '청주', x: 0.44, y: 0.69, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'cheonan', name: '천안', x: 0.41, y: 0.66, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'asan', name: '아산', x: 0.37, y: 0.65, owner: 'ROK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'hongseong', name: '홍성', x: 0.34, y: 0.69, owner: 'ROK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'daejeon', name: '대전', x: 0.44, y: 0.74, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 5, art: 2, arm: 1, air: 0 } },
+
+            // 남부 / 호남·영남·제주 축선
+            { id: 'gunsan', name: '군산', x: 0.35, y: 0.76, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'jeonju', name: '전주', x: 0.39, y: 0.79, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'namwon', name: '남원', x: 0.43, y: 0.83, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'gwangju', name: '광주', x: 0.37, y: 0.86, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'mokpo', name: '목포', x: 0.32, y: 0.90, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'yeosu', name: '여수', x: 0.43, y: 0.91, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'jinju', name: '진주', x: 0.49, y: 0.86, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'masan', name: '마산', x: 0.55, y: 0.86, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'busan', name: '부산', x: 0.61, y: 0.86, owner: 'ROK', key: true, port: true, fort: 3, units: { inf: 7, art: 3, arm: 2, air: 1 } },
+            { id: 'ulsan', name: '울산', x: 0.65, y: 0.81, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'gyeongju', name: '경주', x: 0.63, y: 0.77, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'pohang', name: '포항', x: 0.67, y: 0.74, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 4, art: 2, arm: 0, air: 0 } },
+            { id: 'daegu', name: '대구', x: 0.57, y: 0.78, owner: 'ROK', key: true, port: false, fort: 3, units: { inf: 6, art: 2, arm: 1, air: 0 } },
+            { id: 'gimcheon', name: '김천', x: 0.51, y: 0.75, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'sangju', name: '상주', x: 0.52, y: 0.70, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'andong', name: '안동', x: 0.59, y: 0.68, owner: 'ROK', key: true, port: false, fort: 2, units: { inf: 4, art: 1, arm: 0, air: 0 } },
+            { id: 'yeongju', name: '영주', x: 0.59, y: 0.64, owner: 'ROK', key: false, port: false, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'uljin', name: '울진', x: 0.67, y: 0.64, owner: 'ROK', key: false, port: true, fort: 1, units: { inf: 3, art: 1, arm: 0, air: 0 } },
+            { id: 'jeju', name: '제주', x: 0.35, y: 0.96, owner: 'ROK', key: true, port: true, fort: 2, units: { inf: 3, art: 1, arm: 0, air: 0 } }
+        ];
+
+        const EDGES = [
+            ['sinuiju', 'sakju'], ['sinuiju', 'kusong'], ['sinuiju', 'chongju'],
+            ['sakju', 'changsong'], ['sakju', 'kusong'], ['changsong', 'manpo'],
+            ['manpo', 'huichon'], ['manpo', 'changjin'], ['manpo', 'hyesan'],
+            ['huichon', 'kusong'], ['huichon', 'kaechon'], ['kusong', 'chongju'], ['kusong', 'anja'],
+            ['chongju', 'anja'], ['chongju', 'sinanju'], ['anja', 'kaechon'], ['anja', 'sinanju'],
+            ['kaechon', 'pyongyang'], ['sinanju', 'pyongyang'], ['sinanju', 'nampo'],
+            ['pyongyang', 'nampo'], ['pyongyang', 'songnim'], ['pyongyang', 'sariwon'], ['pyongyang', 'yangdok'],
+            ['nampo', 'songnim'], ['nampo', 'haejut'], ['songnim', 'sariwon'],
+            ['sariwon', 'haejut'], ['sariwon', 'sinmak'], ['haejut', 'yonan'],
+            ['sinmak', 'yangdok'], ['sinmak', 'kaesong'], ['yangdok', 'wonsan'], ['yangdok', 'hamhung'],
+            ['changjin', 'hyesan'], ['changjin', 'hamhung'], ['hyesan', 'pungsan'],
+            ['pungsan', 'hamhung'], ['pungsan', 'tanchon'], ['hamhung', 'hungnam'], ['hamhung', 'wonsan'],
+            ['hungnam', 'sinpo'], ['sinpo', 'tanchon'], ['tanchon', 'kilju'],
+            ['kilju', 'kimchaek'], ['kilju', 'chongjin'], ['kimchaek', 'chongjin'],
+            ['wonsan', 'kojo'], ['wonsan', 'chorwon'], ['kojo', 'tongchon'],
+            ['tongchon', 'kumgang'], ['kumgang', 'hwachon'], ['kumgang', 'inje'],
+            ['chorwon', 'kaesong'], ['chorwon', 'hwachon'], ['chorwon', 'uijeongbu'],
+            ['kaesong', 'yonan'], ['kaesong', 'munsan'], ['munsan', 'uijeongbu'], ['munsan', 'incheon'],
+            ['uijeongbu', 'seoul'], ['uijeongbu', 'chuncheon'], ['seoul', 'incheon'], ['seoul', 'suwon'], ['seoul', 'yangpyeong'],
+            ['incheon', 'suwon'], ['suwon', 'asan'], ['suwon', 'cheonan'], ['yangpyeong', 'chuncheon'], ['yangpyeong', 'wonju'],
+            ['chuncheon', 'hwachon'], ['chuncheon', 'inje'], ['inje', 'gangneung'],
+            ['gangneung', 'samcheok'], ['gangneung', 'wonju'], ['samcheok', 'uljin'], ['samcheok', 'wonju'],
+            ['wonju', 'jecheon'], ['wonju', 'chungju'], ['jecheon', 'chungju'], ['jecheon', 'yeongju'],
+            ['chungju', 'cheongju'], ['chungju', 'sangju'], ['cheongju', 'cheonan'], ['cheongju', 'daejeon'],
+            ['cheonan', 'asan'], ['asan', 'hongseong'], ['hongseong', 'gunsan'],
+            ['daejeon', 'gunsan'], ['daejeon', 'jeonju'], ['daejeon', 'gimcheon'],
+            ['gunsan', 'jeonju'], ['jeonju', 'namwon'], ['jeonju', 'gwangju'],
+            ['namwon', 'gwangju'], ['namwon', 'jinju'], ['gwangju', 'mokpo'], ['gwangju', 'yeosu'],
+            ['mokpo', 'jeju'], ['yeosu', 'jinju'], ['jinju', 'masan'],
+            ['masan', 'busan'], ['busan', 'ulsan'], ['ulsan', 'gyeongju'], ['ulsan', 'daegu'],
+            ['gyeongju', 'pohang'], ['gyeongju', 'daegu'], ['pohang', 'uljin'], ['pohang', 'andong'],
+            ['daegu', 'gimcheon'], ['daegu', 'sangju'], ['daegu', 'andong'],
+            ['gimcheon', 'sangju'], ['sangju', 'andong'], ['andong', 'yeongju'], ['andong', 'uljin'],
+            ['yeongju', 'uljin'], ['mokpo', 'yeosu'], ['jeju', 'busan']
+        ];
+
+        /* =========================================================================
+           3. 게임 상태 및 Web Audio 오디오 엔진
+           ========================================================================= */
+        const GameState = {
+            started: false,
+            ended: false,
+            faction: 'ROK',
+            difficulty: 'commander',
+            speed: 1,
+            tickAccum: 0,
+            turnCount: 1,
+            selectedId: 'seoul',
+            activeTab: 'node',
+            autoCombat: false,
+            surrenderArmed: false,
+            resources: { budget: 420, supply: 380, manpower: 260, rp: 8, morale: 82 },
+            nodes: [],
+            researched: {},
+            cooldowns: { strike: 0, air: 0, morale: 0, breakthrough: 0, ally1: 0, ally2: 0, ally3: 0 },
+            triggeredEvents: {},
+            logs: [],
+            notebook: '',
+            effects: [],
+            view: { zoom: 1, offsetX: 0, offsetY: 0 },
+            _resumeSpeedAfterEvent: 1
+        };
+
+        let pendingStartFaction = 'ROK';
+        let pendingDifficulty = 'commander';
+
+        const AudioEngine = {
+            ctx: null,
+            bgmTimer: null,
+            bgmStep: 0,
+            bgmOn: false,
+            ensureCtx() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+                return this.ctx;
+            },
+            tone(freq, dur, type = 'triangle', gainVal = 0.05, delay = 0) {
+                const ctx = this.ensureCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + dur + 0.03);
+            },
+            click() { this.tone(540, 0.06, 'sine', 0.035); },
+            build() { this.tone(330, 0.12, 'triangle', 0.05); this.tone(440, 0.14, 'triangle', 0.05, 0.08); },
+            capture() { this.tone(440, 0.14, 'triangle', 0.06); this.tone(554.37, 0.14, 'triangle', 0.06, 0.1); this.tone(659.25, 0.22, 'triangle', 0.06, 0.2); },
+            battle() {
+                this.tone(130, 0.18, 'sawtooth', 0.06);
+                this.tone(82, 0.24, 'square', 0.05, 0.05);
+            },
+            alert() { this.tone(240, 0.16, 'sawtooth', 0.05); this.tone(190, 0.2, 'sawtooth', 0.05, 0.14); },
+            startBGM() {
+                this.ensureCtx();
+                if (this.bgmTimer) return;
+                const notes = [146.83, 174.61, 220.0, 196.0, 146.83, 130.81, 164.81, 196.0];
+                this.bgmTimer = setInterval(() => {
+                    if (!this.bgmOn || GameState.speed === 0 || GameState.ended) return;
+                    const freq = notes[this.bgmStep % notes.length];
+                    this.tone(freq, 0.42, 'sine', 0.022);
+                    this.bgmStep++;
+                }, 520);
+            },
+            stopBGM() {
+                if (this.bgmTimer) {
+                    clearInterval(this.bgmTimer);
+                    this.bgmTimer = null;
+                }
+            }
+        };
+
+        /* =========================================================================
+           4. 헬퍼 및 전술 계산 함수
+           ========================================================================= */
+        function getEnemyFaction() {
+            return GameState.faction === 'ROK' ? 'DPRK' : 'ROK';
+        }
+
+        function getFactionLabel(f) {
+            return f === 'ROK' ? '대한민국국군' : '조선인민군';
+        }
+
+        function getNode(id) {
+            return GameState.nodes.find(n => n.id === id) || null;
+        }
+
+        function getNeighbors(id) {
+            const ids = [];
+            for (const [a, b] of EDGES) {
+                if (a === id) ids.push(b);
+                else if (b === id) ids.push(a);
+            }
+            return ids.map(getNode).filter(Boolean);
+        }
+
+        function areAdjacent(idA, idB) {
+            return EDGES.some(([a, b]) => (a === idA && b === idB) || (a === idB && b === idA));
+        }
+
+        function formatDate(day) {
+            const start = new Date(1950, 5, 25);
+            const cur = new Date(start.getTime() + (Math.max(1, day) - 1) * 86400000);
+            const y = cur.getFullYear();
+            const m = String(cur.getMonth() + 1).padStart(2, '0');
+            const d = String(cur.getDate()).padStart(2, '0');
+            return `${y}년 ${Number(m)}월 ${Number(d)}일 · ${day}일차`;
+        }
+
+        function addLog(text, type = 'info') {
+            GameState.logs.unshift({
+                day: GameState.turnCount,
+                dateStr: formatDate(GameState.turnCount).split('·')[0].trim(),
+                text,
+                type
+            });
+            if (GameState.logs.length > 140) GameState.logs.length = 140;
+        }
+
+        function showMsg(title, body) {
+            document.getElementById('msg-title').textContent = title;
+            document.getElementById('msg-body').textContent = body;
+            document.getElementById('msg-modal').classList.remove('hidden');
+        }
+
+        function closeMsgModal() {
+            document.getElementById('msg-modal').classList.add('hidden');
+        }
+
+        function isNodeSupplied(node) {
+            if (!node) return false;
+            if (node.port || node.key) return true;
+            const visited = new Set([node.id]);
+            const queue = [node.id];
+            while (queue.length > 0) {
+                const curId = queue.shift();
+                const cur = getNode(curId);
+                if (!cur) continue;
+                if (cur.key || cur.port) return true;
+                for (const nb of getNeighbors(curId)) {
+                    if (nb.owner === node.owner && !visited.has(nb.id)) {
+                        visited.add(nb.id);
+                        queue.push(nb.id);
+                    }
+                }
+            }
+            return false;
+        }
+
+        function getNodeStrength(node, role = 'def') {
+            if (!node) return 0;
+            const artMult = GameState.researched.artillery_doctrine ? 1.25 : 1.0;
+            const armMult = GameState.researched.armor_tactics ? 1.25 : 1.0;
+            const fortMult = GameState.researched.fort_engineering ? 1.2 : 1.0;
+            const moraleMult = 0.75 + (GameState.resources.morale / 100) * 0.4;
+            const supplyMult = isNodeSupplied(node) ? 1.0 : 0.75;
+
+            const base =
+                node.units.inf * 1.0 +
+                node.units.art * 1.65 * artMult +
+                node.units.arm * 2.1 * armMult +
+                node.units.air * 1.8;
+
+            const fortBonus = role === 'def' ? (1 + node.fort * 0.16 * fortMult) : 1.0;
+            return base * fortBonus * moraleMult * supplyMult;
+        }
+
+        function spawnEffect(x, y, kind = 'flame') {
+            const count = kind === 'flame' ? 18 : 1;
+            if (kind === 'shock') {
+                GameState.effects.push({ x, y, kind: 'shock', r: 4, maxR: 36, alpha: 0.9 });
+                return;
+            }
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.5 + Math.random() * 1.8;
+                GameState.effects.push({
+                    x,
+                    y,
+                    kind: 'flame',
+                    vx: Math.cos(angle) * speed * 0.0012,
+                    vy: -Math.abs(Math.sin(angle)) * speed * 0.0018 - 0.0008,
+                    size: 3 + Math.random() * 5,
+                    life: 1.0
+                });
+            }
+        }
+
+        /* =========================================================================
+           5. 캠페인 시작 / 저장 / 불러오기 / 항복
+           ========================================================================= */
+        function selectStartFaction(faction) {
+            AudioEngine.click();
+            pendingStartFaction = faction;
+            const rokBtn = document.getElementById('pick-rok');
+            const dprkBtn = document.getElementById('pick-dprk');
+            rokBtn.className = faction === 'ROK'
+                ? 'p-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border-2 border-sky-400 text-left space-y-1.5 transition'
+                : 'p-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-sky-400 text-left space-y-1.5 transition';
+            dprkBtn.className = faction === 'DPRK'
+                ? 'p-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border-2 border-rose-400 text-left space-y-1.5 transition'
+                : 'p-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-rose-400 text-left space-y-1.5 transition';
+        }
+
+        function selectDifficulty(diff) {
+            AudioEngine.click();
+            pendingDifficulty = diff;
+            ['cadet', 'commander', 'supreme'].forEach(d => {
+                const el = document.getElementById(`diff-${d}`);
+                if (!el) return;
+                el.className = d === diff
+                    ? 'py-2 px-3 rounded-lg bg-amber-500/20 border-2 border-amber-400 font-extrabold text-amber-300'
+                    : 'py-2 px-3 rounded-lg bg-slate-800 border border-slate-700 font-bold text-slate-300';
+            });
+        }
+
+        function beginCampaign() {
+            AudioEngine.build();
+            const diffMult = pendingDifficulty === 'cadet' ? 1.25 : pendingDifficulty === 'supreme' ? 0.82 : 1.0;
+
+            GameState.started = true;
+            GameState.ended = false;
+            GameState.faction = pendingStartFaction;
+            GameState.difficulty = pendingDifficulty;
+            GameState.tickAccum = 0;
+            GameState.turnCount = 1;
+            GameState.selectedId = pendingStartFaction === 'ROK' ? 'seoul' : 'pyongyang';
+            GameState.activeTab = 'node';
+            GameState.autoCombat = false;
+            GameState.surrenderArmed = false;
+            GameState.resources = {
+                budget: Math.round(420 * diffMult),
+                supply: Math.round(380 * diffMult),
+                manpower: Math.round(260 * diffMult),
+                rp: 8,
+                morale: 82
+            };
+            GameState.nodes = JSON.parse(JSON.stringify(BASE_NODES));
+            GameState.researched = {};
+            GameState.cooldowns = { strike: 0, air: 0, morale: 0, breakthrough: 0, ally1: 0, ally2: 0, ally3: 0 };
+            GameState.triggeredEvents = {};
+            GameState.logs = [];
+            GameState.notebook = '';
+            GameState.effects = [];
+
+            updateAutoCombatButton();
+            setSpeed(1);
+            resetMapView();
+            document.getElementById('start-modal').classList.add('hidden');
+
+            addLog(`${getFactionLabel(GameState.faction)} 사령부 가동. 한반도 전선 작전이 시작되었습니다.`, 'success');
+            triggerDayEvents(1);
+            saveCampaignToStorage();
+            renderAll();
+        }
+
+        function openNewCampaignModal() {
+            setSpeed(0);
+            const hasSave = Boolean(localStorage.getItem(SAVE_STORAGE_KEY));
+            document.getElementById('btn-continue-saved').classList.toggle('hidden', !hasSave);
+            document.getElementById('start-modal').classList.remove('hidden');
+        }
+
+        function saveCampaignToStorage() {
+            if (!GameState.started) return;
+            try {
+                const payload = {
+                    savedAt: Date.now(),
+                    state: {
+                        faction: GameState.faction,
+                        difficulty: GameState.difficulty,
+                        speed: GameState.speed,
+                        turnCount: GameState.turnCount,
+                        selectedId: GameState.selectedId,
+                        activeTab: GameState.activeTab,
+                        autoCombat: GameState.autoCombat,
+                        resources: GameState.resources,
+                        nodes: GameState.nodes,
+                        researched: GameState.researched,
+                        cooldowns: GameState.cooldowns,
+                        triggeredEvents: GameState.triggeredEvents,
+                        logs: GameState.logs,
+                        notebook: GameState.notebook
+                    }
+                };
+                localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+            } catch (_) {}
+        }
+
+        function loadCampaignFromStorage() {
+            try {
+                const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.state || !Array.isArray(parsed.state.nodes) || parsed.state.nodes.length === 0) return false;
+
+                Object.assign(GameState, parsed.state);
+                GameState.started = true;
+                GameState.ended = false;
+                GameState.tickAccum = 0;
+                GameState.effects = [];
+                GameState.surrenderArmed = false;
+                updateAutoCombatButton();
+                setSpeed(GameState.speed || 1);
+                document.getElementById('start-modal').classList.add('hidden');
+                addLog('저장된 전장 작전 데이터를 불러왔습니다.', 'success');
+                renderAll();
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function declareSurrender() {
+            if (!GameState.started || GameState.ended) return;
+            if (!GameState.surrenderArmed) {
+                GameState.surrenderArmed = true;
+                AudioEngine.alert();
+                renderSidePanel();
+                return;
+            }
+            GameState.ended = true;
+            GameState.surrenderArmed = false;
+            setSpeed(0);
+            AudioEngine.alert();
+            addLog(`${getFactionLabel(GameState.faction)} 사령부가 정전/항복을 선언하며 작전이 종료되었습니다.`, 'alert');
+            renderAll();
+            showMsg('항복 선언 접수', `${getFactionLabel(GameState.faction)}의 항복으로 ${formatDate(GameState.turnCount)} 기준 작전이 종료되었습니다. 상단의 '새 작전' 버튼으로 다시 시작할 수 있습니다.`);
+        }
+
+        /* =========================================================================
+           6. 전투 / 이동 / 병력 편성 / 요새화 / 작전 / 우방국 지원 / 연구
+           ========================================================================= */
+        function recruitUnit(nodeId, kind) {
+            if (GameState.ended) return;
+            const node = getNode(nodeId);
+            if (!node || node.owner !== GameState.faction) return;
+
+            const costs = {
+                inf: { budget: 35, supply: 25, manpower: 25, label: '보병대대' },
+                art: { budget: 65, supply: 55, manpower: 20, label: '포병대대' },
+                arm: { budget: 95, supply: 75, manpower: 25, label: '기갑중대' },
+                air: { budget: 110, supply: 70, manpower: 15, label: '전술항공편대' }
+            };
+            const c = costs[kind];
+            if (!c) return;
+            if (GameState.resources.budget < c.budget || GameState.resources.supply < c.supply || GameState.resources.manpower < c.manpower) {
+                return showMsg('자원 부족', `${c.label} 편성에 예산 ${c.budget}, 군수 ${c.supply}, 인력 ${c.manpower}이 필요합니다.`);
+            }
+            GameState.resources.budget -= c.budget;
+            GameState.resources.supply -= c.supply;
+            GameState.resources.manpower -= c.manpower;
+            node.units[kind] += 1;
+            AudioEngine.build();
+            addLog(`${node.name} 거점에 ${c.label} 편성 완료`, 'success');
+            renderAll();
+        }
+
+        function buildFortification(nodeId) {
+            if (GameState.ended) return;
+            const node = getNode(nodeId);
+            if (!node || node.owner !== GameState.faction) return;
+            if (node.fort >= 5) return showMsg('최대 단계', '거점 방어선이 이미 최대(5단계)입니다.');
+            const costBudget = 60 + node.fort * 20;
+            const costSupply = 50 + node.fort * 15;
+            if (GameState.resources.budget < costBudget || GameState.resources.supply < costSupply) {
+                return showMsg('자원 부족', `방어선 강화에 예산 ${costBudget}, 군수 ${costSupply}이 필요합니다.`);
+            }
+            GameState.resources.budget -= costBudget;
+            GameState.resources.supply -= costSupply;
+            node.fort += 1;
+            AudioEngine.build();
+            addLog(`${node.name} 방어선 ${node.fort}단계 강화 완료`, 'success');
+            renderAll();
+        }
+
+        function moveOrAttack(srcId, dstId) {
+            if (GameState.ended || srcId === dstId) return false;
+            const src = getNode(srcId);
+            const dst = getNode(dstId);
+            if (!src || !dst || src.owner !== GameState.faction) return false;
+            if (!areAdjacent(src.id, dst.id)) {
+                showMsg('이동 불가', `${dst.name}은(는) ${src.name}과(와) 직접 연결된 인접 거점이 아닙니다.`);
+                return false;
+            }
+
+            const totalMovableInf = Math.max(0, src.units.inf - 1);
+            const moveInf = totalMovableInf;
+            const moveArt = src.units.art;
+            const moveArm = src.units.arm;
+            const moveAir = src.units.air;
+            const movedCount = moveInf + moveArt + moveArm + moveAir;
+
+            if (movedCount <= 0) {
+                showMsg('출격 병력 부족', `${src.name}에 주둔 거점 수비 병력 외 이동 가능한 부대가 없습니다.`);
+                return false;
+            }
+
+            src.units.inf -= moveInf;
+            src.units.art = 0;
+            src.units.arm = 0;
+            src.units.air = 0;
+
+            if (dst.owner === GameState.faction) {
+                dst.units.inf += moveInf;
+                dst.units.art += moveArt;
+                dst.units.arm += moveArm;
+                dst.units.air += moveAir;
+                GameState.selectedId = dst.id;
+                AudioEngine.click();
+                addLog(`${src.name} → ${dst.name} 병력 ${movedCount}개 부대 이동`, 'info');
+                renderAll();
+                return true;
+            }
+
+            // 적군 거점 공격
+            const atkStrength = getNodeStrength({
+                ...src,
+                units: { inf: moveInf, art: moveArt, arm: moveArm, air: moveAir }
+            }, 'atk');
+            const defStrength = getNodeStrength(dst, 'def');
+
+            spawnEffect(dst.x, dst.y, 'shock');
+            spawnEffect(dst.x, dst.y, 'flame');
+            AudioEngine.battle();
+
+            if (atkStrength >= defStrength * 1.02) {
+                const survRatio = Math.max(0.35, Math.min(0.88, 1 - defStrength / Math.max(1, atkStrength * 1.45)));
+                dst.owner = GameState.faction;
+                dst.fort = Math.max(0, dst.fort - 1);
+                dst.units = {
+                    inf: Math.max(1, Math.round(moveInf * survRatio)),
+                    art: Math.round(moveArt * survRatio),
+                    arm: Math.round(moveArm * survRatio),
+                    air: Math.round(moveAir * survRatio)
+                };
+                GameState.resources.morale = Math.min(100, GameState.resources.morale + (dst.key ? 4 : 2));
+                GameState.selectedId = dst.id;
+                AudioEngine.capture();
+                addLog(`${src.name} → ${dst.name} 공격 성공! 거점 점령`, 'success');
+            } else {
+                const lossRatio = Math.min(0.75, atkStrength / Math.max(1, defStrength * 1.35));
+                dst.units.inf = Math.max(1, Math.round(dst.units.inf * (1 - lossRatio * 0.5)));
+                dst.units.art = Math.max(0, Math.round(dst.units.art * (1 - lossRatio * 0.35)));
+                GameState.resources.morale = Math.max(10, GameState.resources.morale - 2);
+                addLog(`${src.name} → ${dst.name} 공격 격퇴됨 (적 병력 일부 손실)`, 'battle');
+            }
+
+            checkVictoryOrDefeat();
+            renderAll();
+            return true;
+        }
+
+        function executeQuickAttack() {
+            const sel = getNode(GameState.selectedId);
+            if (!sel) return;
+            if (sel.owner === GameState.faction) {
+                const enemyNb = getNeighbors(sel.id).find(nb => nb.owner !== GameState.faction);
+                if (enemyNb) moveOrAttack(sel.id, enemyNb.id);
+                else showMsg('인접 적군 없음', `${sel.name}에 인접한 적군 거점이 없습니다.`);
+            } else {
+                const friendlyNb = getNeighbors(sel.id).find(nb => nb.owner === GameState.faction && (nb.units.inf + nb.units.art + nb.units.arm + nb.units.air) > 1);
+                if (friendlyNb) moveOrAttack(friendlyNb.id, sel.id);
+                else showMsg('공격 가능 아군 없음', `${sel.name}에 인접한 출격 가능 아군 거점이 없습니다.`);
+            }
+        }
+
+        function useOperation(opType) {
+            if (GameState.ended) return;
+            const sel = getNode(GameState.selectedId);
+
+            if (opType === 'strike') {
+                if (GameState.cooldowns.strike > 0) return showMsg('재사용 대기', `포격 작전까지 ${GameState.cooldowns.strike}일 남았습니다.`);
+                if (!sel || sel.owner === GameState.faction) return showMsg('목표 필요', '적군 거점을 선택한 뒤 포격 작전을 실행하십시오.');
+                if (GameState.resources.supply < 90 || GameState.resources.budget < 60) return showMsg('자원 부족', '군수 90, 예산 60이 필요합니다.');
+                GameState.resources.supply -= 90;
+                GameState.resources.budget -= 60;
+                GameState.cooldowns.strike = 8;
+                sel.units.inf = Math.max(0, sel.units.inf - 2);
+                sel.units.art = Math.max(0, sel.units.art - 1);
+                spawnEffect(sel.x, sel.y, 'shock');
+                spawnEffect(sel.x, sel.y, 'flame');
+                AudioEngine.battle();
+                addLog(`${sel.name} 집중 포격 작전 명중! 적 병력 타격`, 'battle');
+            } else if (opType === 'air') {
+                if (GameState.cooldowns.air > 0) return showMsg('재사용 대기', `항공 타격까지 ${GameState.cooldowns.air}일 남았습니다.`);
+                if (!sel || sel.owner === GameState.faction) return showMsg('목표 필요', '적군 거점을 선택한 뒤 항공 타격을 실행하십시오.');
+                if (GameState.resources.supply < 110 || GameState.resources.budget < 85) return showMsg('자원 부족', '군수 110, 예산 85가 필요합니다.');
+                GameState.resources.supply -= 110;
+                GameState.resources.budget -= 85;
+                GameState.cooldowns.air = 12;
+                sel.units.inf = Math.max(0, sel.units.inf - 2);
+                sel.units.arm = Math.max(0, sel.units.arm - 1);
+                sel.fort = Math.max(0, sel.fort - 1);
+                spawnEffect(sel.x, sel.y, 'flame');
+                AudioEngine.battle();
+                addLog(`${sel.name} 전술 항공 타격 실행! 방어선 및 기갑 타격`, 'battle');
+            } else if (opType === 'morale') {
+                if (GameState.cooldowns.morale > 0) return showMsg('재사용 대기', `사기 고취까지 ${GameState.cooldowns.morale}일 남았습니다.`);
+                if (GameState.resources.budget < 75) return showMsg('자원 부족', '예산 75가 필요합니다.');
+                GameState.resources.budget -= 75;
+                GameState.cooldowns.morale = 10;
+                GameState.resources.morale = Math.min(100, GameState.resources.morale + 14);
+                AudioEngine.capture();
+                addLog('전군 사기 고취 훈령 발령 (+14% 사기)', 'success');
+            } else if (opType === 'breakthrough') {
+                if ((GameState.cooldowns.breakthrough || 0) > 0) {
+                    return showMsg('재사용 대기', `기습 돌파 작전까지 ${GameState.cooldowns.breakthrough}일 남았습니다.`);
+                }
+                const friendlyFront = GameState.nodes.find(n =>
+                    n.owner === GameState.faction &&
+                    (n.units.inf + n.units.art + n.units.arm) >= 4 &&
+                    getNeighbors(n.id).some(nb => nb.owner !== GameState.faction)
+                );
+                if (!friendlyFront) {
+                    return showMsg('전선 병력 부족', '적과 접한 아군 거점에 4개 이상의 부대가 있어야 기습 돌파를 개시할 수 있습니다.');
+                }
+                if (GameState.resources.budget < 80 || GameState.resources.supply < 75) {
+                    return showMsg('자원 부족', '기습 돌파 작전에는 예산 80, 군수 75가 필요합니다.');
+                }
+                const enemyTarget = getNeighbors(friendlyFront.id)
+                    .filter(nb => nb.owner !== GameState.faction)
+                    .sort((a, b) => getNodeStrength(a, 'def') - getNodeStrength(b, 'def'))[0];
+                if (!enemyTarget) return;
+
+                GameState.resources.budget -= 80;
+                GameState.resources.supply -= 75;
+                GameState.cooldowns.breakthrough = 14;
+                friendlyFront.units.arm += 1;
+                spawnEffect(friendlyFront.x, friendlyFront.y, 'shock');
+                moveOrAttack(friendlyFront.id, enemyTarget.id);
+                addLog(`${friendlyFront.name} → ${enemyTarget.name} 기습 돌파 작전 발동!`, 'success');
+                return;
+            }
+
+            checkVictoryOrDefeat();
+            renderAll();
+        }
+
+        function requestAllySupport(slot) {
+            if (GameState.ended) return;
+            const key = `ally${slot}`;
+            if ((GameState.cooldowns[key] || 0) > 0) {
+                return showMsg('지원 대기 중', `해당 우방국 지원은 ${GameState.cooldowns[key]}일 후 다시 요청할 수 있습니다.`);
+            }
+            const isROK = GameState.faction === 'ROK';
+            const anchor = GameState.nodes.find(n => n.owner === GameState.faction && (n.port || n.key)) || GameState.nodes.find(n => n.owner === GameState.faction);
+
+            if (slot === 1) {
+                if (GameState.resources.budget < 70) return showMsg('예산 부족', '우방국 증원 요청에 예산 70이 필요합니다.');
+                GameState.resources.budget -= 70;
+                GameState.cooldowns[key] = 15;
+                if (anchor) {
+                    anchor.units.inf += 3;
+                    anchor.units.art += 1;
+                }
+                AudioEngine.capture();
+                addLog(isROK ? '유엔군·우방국 증원 부대가 주요 거점에 도착했습니다.' : '우방국 지원 증원 부대가 전선에 투입되었습니다.', 'success');
+            } else if (slot === 2) {
+                if (GameState.resources.budget < 50) return showMsg('예산 부족', '물자·기술 지원 요청에 예산 50이 필요합니다.');
+                GameState.resources.budget -= 50;
+                GameState.cooldowns[key] = 12;
+                GameState.resources.supply += 150;
+                GameState.resources.rp += 6;
+                AudioEngine.build();
+                addLog(isROK ? '해상·항공 보급로로 군수물자 +150, 연구 +6 확보!' : '대륙 보급선으로 군수물자 +150, 연구 +6 확보!', 'success');
+            } else if (slot === 3) {
+                if (GameState.resources.budget < 90) return showMsg('예산 부족', '화력·기갑 지원 요청에 예산 90이 필요합니다.');
+                GameState.resources.budget -= 90;
+                GameState.cooldowns[key] = 18;
+                if (anchor) anchor.units.arm += 2;
+                GameState.resources.morale = Math.min(100, GameState.resources.morale + 8);
+                AudioEngine.capture();
+                addLog(isROK ? '우방국 기갑·항공 지원단 합류 및 사기 +8%!' : '우방국 기갑·포병 지원단 합류 및 사기 +8%!', 'success');
+            }
+            renderAll();
+        }
+
+        function researchTech(techId) {
+            if (GameState.ended) return;
+            const tech = TECH_LIST.find(t => t.id === techId);
+            if (!tech || GameState.researched[techId]) return;
+            if (GameState.resources.rp < tech.cost) {
+                return showMsg('연구 점수 부족', `${tech.name} 연구에 RP ${tech.cost}이 필요합니다.`);
+            }
+            GameState.resources.rp -= tech.cost;
+            GameState.researched[techId] = true;
+            AudioEngine.capture();
+            addLog(`전술 연구 완료: ${tech.name}`, 'success');
+            renderAll();
+        }
+
+        /* =========================================================================
+           7. AUTO 전투 / 적 AI / 일일 틱 / 승패 판정
+           ========================================================================= */
+        function toggleAutoCombat() {
+            GameState.autoCombat = !GameState.autoCombat;
+            AudioEngine.click();
+            updateAutoCombatButton();
+            addLog(`AUTO 전투 모드 ${GameState.autoCombat ? '활성화' : '비활성화'}`, 'info');
+            renderAll();
+        }
+
+        function updateAutoCombatButton() {
+            const btn = document.getElementById('auto-combat-btn');
+            if (!btn) return;
+            btn.textContent = `AUTO 전투: ${GameState.autoCombat ? 'ON' : 'OFF'}`;
+            btn.className = GameState.autoCombat
+                ? 'px-2.5 py-1.5 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400 text-xs font-extrabold text-cyan-200'
+                : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-cyan-300';
+        }
+
+        function runAutoCombatTurn() {
+            if (!GameState.autoCombat || GameState.ended) return;
+            const frontNodes = GameState.nodes.filter(n =>
+                n.owner === GameState.faction &&
+                (n.units.inf + n.units.art + n.units.arm + n.units.air) >= 4 &&
+                getNeighbors(n.id).some(nb => nb.owner !== GameState.faction)
+            );
+            for (const src of frontNodes) {
+                const enemyTargets = getNeighbors(src.id)
+                    .filter(nb => nb.owner !== GameState.faction)
+                    .sort((a, b) => getNodeStrength(a, 'def') - getNodeStrength(b, 'def'));
+                if (enemyTargets.length === 0) continue;
+                const target = enemyTargets[0];
+                const atk = getNodeStrength(src, 'atk');
+                const def = getNodeStrength(target, 'def');
+                if (atk >= def * 0.92) {
+                    moveOrAttack(src.id, target.id);
+                    break;
+                }
+            }
+        }
+
+        function runEnemyAITurn() {
+            const enemyFaction = getEnemyFaction();
+            const diffAtkMult = GameState.difficulty === 'cadet' ? 0.78 : GameState.difficulty === 'supreme' ? 1.18 : 0.96;
+            const enemyNodes = GameState.nodes.filter(n => n.owner === enemyFaction);
+            if (enemyNodes.length === 0) return;
+
+            if (GameState.turnCount % 4 === 0) {
+                const candidates = enemyNodes.filter(n => n.key || getNeighbors(n.id).some(nb => nb.owner === GameState.faction));
+                const pick = candidates[Math.floor(Math.random() * candidates.length)] || enemyNodes[0];
+                if (pick) {
+                    pick.units.inf += GameState.difficulty === 'supreme' ? 2 : 1;
+                    if (GameState.turnCount % 8 === 0) pick.units.art += 1;
+                }
+            }
+
+            if (GameState.turnCount % 3 !== 0) return;
+
+            let aiAttacks = 0;
+            for (const src of enemyNodes) {
+                if (aiAttacks >= 2) break;
+                const totalSrc = src.units.inf + src.units.art + src.units.arm + src.units.air;
+                if (totalSrc < 5) continue;
+
+                const playerTargets = getNeighbors(src.id).filter(nb => nb.owner === GameState.faction);
+                if (playerTargets.length === 0) continue;
+
+                playerTargets.sort((a, b) => getNodeStrength(a, 'def') - getNodeStrength(b, 'def'));
+                const target = playerTargets[0];
+
+                const atkPower = (Math.max(0, src.units.inf - 1) * 1.0 + src.units.art * 1.6 + src.units.arm * 2.05) * diffAtkMult;
+                const defPower = getNodeStrength(target, 'def');
+
+                if (atkPower >= defPower * 0.95) {
+                    const moveInf = Math.max(0, src.units.inf - 1);
+                    const moveArt = src.units.art;
+                    const moveArm = src.units.arm;
+                    src.units.inf -= moveInf;
+                    src.units.art -= moveArt;
+                    src.units.arm -= moveArm;
+
+                    spawnEffect(target.x, target.y, 'shock');
+                    spawnEffect(target.x, target.y, 'flame');
+
+                    if (atkPower >= defPower * 1.05) {
+                        target.owner = enemyFaction;
+                        target.units = {
+                            inf: Math.max(1, Math.round(moveInf * 0.65)),
+                            art: Math.round(moveArt * 0.65),
+                            arm: Math.round(moveArm * 0.65),
+                            air: 0
+                        };
+                        GameState.resources.morale = Math.max(10, GameState.resources.morale - (target.key ? 4 : 2));
+                        addLog(`적군(${src.name} → ${target.name}) 공세로 거점 상실!`, 'alert');
+                    } else {
+                        target.units.inf = Math.max(1, Math.round(target.units.inf * 0.72));
+                        addLog(`적군(${src.name} → ${target.name}) 공격을 아군이 방어해냈습니다.`, 'battle');
+                    }
+                    aiAttacks++;
+                }
+            }
+        }
+
+        function triggerDayEvents(day) {
+            for (const ev of HISTORICAL_EVENTS) {
+                if (ev.day === day && !GameState.triggeredEvents[ev.day]) {
+                    GameState.triggeredEvents[ev.day] = true;
+                    if (ev.day === 5) { GameState.resources.budget += 120; GameState.resources.supply += 100; }
+                    if (ev.day === 15) { GameState.resources.rp += 12; GameState.resources.manpower += 60; }
+                    if (ev.day === 45) { GameState.resources.supply += 140; GameState.resources.morale = Math.min(100, GameState.resources.morale + 6); }
+                    if (ev.day === 95) { GameState.resources.budget += 160; GameState.resources.rp += 15; }
+                    if (ev.day === 140) { GameState.resources.supply += 150; GameState.resources.rp += 10; }
+                    if (ev.day === 190) { GameState.resources.supply += 180; GameState.resources.manpower += 80; }
+                    if (ev.day === 380) { GameState.resources.budget += 200; GameState.resources.rp += 18; }
+
+                    const prevSpeed = GameState.speed;
+                    setSpeed(0);
+                    document.getElementById('event-date-tag').textContent = ev.title;
+                    document.getElementById('event-title').textContent = ev.summary;
+                    document.getElementById('event-summary').textContent = `${formatDate(day)} 전장 보고`;
+                    document.getElementById('event-history').textContent = ev.history;
+                    document.getElementById('event-effects').innerHTML = ev.effects.map(x => `<li>• ${x}</li>`).join('');
+                    document.getElementById('event-modal').classList.remove('hidden');
+                    GameState._resumeSpeedAfterEvent = prevSpeed > 0 ? prevSpeed : 1;
+                }
+            }
+        }
+
+        function closeEventModal() {
+            AudioEngine.click();
+            document.getElementById('event-modal').classList.add('hidden');
+            setSpeed(GameState._resumeSpeedAfterEvent || 1);
+            renderAll();
+        }
+
+        function checkVictoryOrDefeat() {
+            if (GameState.ended) return;
+            const ownedCount = GameState.nodes.filter(n => n.owner === GameState.faction).length;
+            const enemyCount = GameState.nodes.length - ownedCount;
+
+            if (ownedCount >= VICTORY_TARGET || enemyCount === 0) {
+                GameState.ended = true;
+                setSpeed(0);
+                AudioEngine.capture();
+                addLog(`전략 목표 달성! ${getFactionLabel(GameState.faction)}가 한반도 전선(${ownedCount}거점)을 장악했습니다.`, 'success');
+                showMsg('작전 승리', `${getFactionLabel(GameState.faction)}가 ${ownedCount}개 거점을 확보하여 전선 승리를 거두었습니다!`);
+            } else if (ownedCount === 0 || GameState.resources.morale <= 0) {
+                GameState.ended = true;
+                setSpeed(0);
+                AudioEngine.alert();
+                addLog(`전선 붕괴로 ${getFactionLabel(GameState.faction)} 작전이 종료되었습니다.`, 'alert');
+                showMsg('작전 패배', `전선 유지가 어려워 ${formatDate(GameState.turnCount)} 기준 작전이 종료되었습니다.`);
+            }
+        }
+
+        function runDailyTick() {
+            if (!GameState.started || GameState.ended) return;
+            GameState.turnCount += 1;
+
+            Object.keys(GameState.cooldowns).forEach(k => {
+                if (GameState.cooldowns[k] > 0) GameState.cooldowns[k] -= 1;
+            });
+
+            const owned = GameState.nodes.filter(n => n.owner === GameState.faction);
+            const portCount = owned.filter(n => n.port).length;
+            const keyCount = owned.filter(n => n.key).length;
+            const supplyMult = GameState.researched.supply_net ? 1.18 : 1.0;
+            const diffInc = GameState.difficulty === 'cadet' ? 1.2 : GameState.difficulty === 'supreme' ? 0.85 : 1.0;
+
+            GameState.resources.budget += (16 + owned.length * 0.8 + keyCount * 3.5) * diffInc;
+            GameState.resources.supply += (14 + owned.length * 0.7 + portCount * 3.0) * supplyMult * diffInc;
+            GameState.resources.manpower += (10 + owned.length * 0.55) * diffInc;
+            GameState.resources.rp += (0.85 + keyCount * 0.25) * diffInc;
+
+            for (const n of GameState.nodes) {
+                if (!isNodeSupplied(n) && n.units.inf > 1 && GameState.turnCount % 3 === 0) {
+                    n.units.inf -= 1;
+                }
+            }
+
+            runEnemyAITurn();
+            triggerDayEvents(GameState.turnCount);
+            checkVictoryOrDefeat();
+            if (!GameState.ended && GameState.autoCombat && GameState.turnCount % 2 === 0) {
+                runAutoCombatTurn();
+            }
+            if (GameState.turnCount % 3 === 0) {
+                saveCampaignToStorage();
+            }
+            renderAll();
+        }
+
+        function setSpeed(spd) {
+            GameState.speed = spd;
+            [0, 1, 2, 4, 8].forEach(s => {
+                const btn = document.getElementById(`spd-${s}`);
+                if (!btn) return;
+                btn.className = s === spd
+                    ? 'px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950'
+                    : 'px-2 py-1 rounded-md font-bold text-slate-300 hover:bg-slate-700';
+            });
+        }
+
+        function toggleBGM() {
+            AudioEngine.bgmOn = !AudioEngine.bgmOn;
+            const btn = document.getElementById('bgm-btn');
+            if (AudioEngine.bgmOn) {
+                AudioEngine.startBGM();
+                btn.textContent = 'BGM: ON';
+                btn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 text-xs font-extrabold text-amber-200';
+            } else {
+                AudioEngine.stopBGM();
+                btn.textContent = 'BGM: OFF';
+                btn.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300';
+            }
+        }
+
+        /* =========================================================================
+           8. 캔버스 지도 렌더링 및 인터랙션
+           ========================================================================= */
+        const canvas = document.getElementById('map-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            if (!parent) return;
+            const dpr = window.devicePixelRatio || 1;
+            const w = Math.max(240, parent.clientWidth);
+            const h = Math.max(260, parent.clientHeight);
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function getMapMetrics() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = canvas.width / dpr;
+            const h = canvas.height / dpr;
+            const padX = Math.max(24, w * 0.08);
+            const padY = Math.max(20, h * 0.06);
+            const usableW = Math.max(120, w - padX * 2);
+            const usableH = Math.max(140, h - padY * 2);
+
+            const aspectRatio = 0.62;
+            let drawW = usableW;
+            let drawH = drawW / aspectRatio;
+            if (drawH > usableH) {
+                drawH = usableH;
+                drawW = drawH * aspectRatio;
+            }
+
+            const centerX = w * 0.5 + GameState.view.offsetX;
+            const centerY = h * 0.5 + GameState.view.offsetY;
+            const scaleW = drawW * GameState.view.zoom;
+            const scaleH = drawH * GameState.view.zoom;
+
+            return {
+                w, h,
+                left: centerX - scaleW * 0.5,
+                top: centerY - scaleH * 0.5,
+                width: scaleW,
+                height: scaleH
+            };
+        }
+
+        function resetMapView() {
+            GameState.view.zoom = 1;
+            GameState.view.offsetX = 0;
+            GameState.view.offsetY = 0;
+        }
+
+        function adjustZoom(delta) {
+            GameState.view.zoom = Math.max(0.75, Math.min(2.6, Number((GameState.view.zoom + delta).toFixed(2))));
+        }
+
+        function nodeToScreen(node, m) {
+            return {
+                x: m.left + node.x * m.width,
+                y: m.top + node.y * m.height
+            };
+        }
+
+        function findNodeAtClientPos(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const px = clientX - rect.left;
+            const py = clientY - rect.top;
+            const m = getMapMetrics();
+            const hitRadius = Math.max(12, 13 * GameState.view.zoom);
+
+            let best = null;
+            let bestDist = Infinity;
+            for (const n of GameState.nodes) {
+                const pos = nodeToScreen(n, m);
+                const d = Math.hypot(px - pos.x, py - pos.y);
+                if (d <= hitRadius && d < bestDist) {
+                    best = n;
+                    bestDist = d;
+                }
+            }
+            return best;
+        }
+
+        function handleNodeSelection(node, isDoubleAction) {
+            if (!node) return;
+            const prev = getNode(GameState.selectedId);
+
+            if (isDoubleAction && prev && prev.id !== node.id && prev.owner === GameState.faction && areAdjacent(prev.id, node.id)) {
+                moveOrAttack(prev.id, node.id);
+                return;
+            }
+
+            GameState.selectedId = node.id;
+            GameState.surrenderArmed = false;
+            AudioEngine.click();
+            renderSidePanel();
+            updateQuickActionBar();
+        }
+
+        function drawMap() {
+            const m = getMapMetrics();
+            ctx.clearRect(0, 0, m.w, m.h);
+
+            // 배경 해양 그라데이션
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, m.h);
+            bgGrad.addColorStop(0, '#071120');
+            bgGrad.addColorStop(0.5, '#0b192e');
+            bgGrad.addColorStop(1, '#060d18');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, m.w, m.h);
+
+            // 한반도 전장 윤곽 존
+            ctx.save();
+            ctx.fillStyle = 'rgba(20, 34, 52, 0.72)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(m.left - 18, m.top - 12, m.width + 36, m.height + 24, 24);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            const nodeMap = new Map(GameState.nodes.map(n => [n.id, n]));
+            const sel = getNode(GameState.selectedId);
+
+            // 연결 도로망 / 전선
+            for (const [aId, bId] of EDGES) {
+                const a = nodeMap.get(aId);
+                const b = nodeMap.get(bId);
+                if (!a || !b) continue;
+                const pA = nodeToScreen(a, m);
+                const pB = nodeToScreen(b, m);
+                const isFrontline = a.owner !== b.owner;
+                const touchesSel = sel && (sel.id === a.id || sel.id === b.id);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(pA.x, pA.y);
+                ctx.lineTo(pB.x, pB.y);
+                if (touchesSel) {
+                    ctx.strokeStyle = isFrontline ? 'rgba(251, 113, 133, 0.92)' : 'rgba(251, 191, 36, 0.85)';
+                    ctx.lineWidth = 2.6;
+                } else if (isFrontline) {
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.58)';
+                    ctx.lineWidth = 2.0;
+                    ctx.setLineDash([5, 4]);
+                } else {
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+                    ctx.lineWidth = 1.2;
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 거점 마커
+            for (const n of GameState.nodes) {
+                const pos = nodeToScreen(n, m);
+                const totalUnits = n.units.inf + n.units.art + n.units.arm + n.units.air;
+                const isSelected = sel && sel.id === n.id;
+                const radius = (n.key ? 7.2 : 5.2) * Math.min(1.35, Math.max(0.8, GameState.view.zoom * 0.92));
+
+                if (isSelected) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, radius + 5, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = n.owner === 'ROK' ? '#38bdf8' : '#fb7185';
+                ctx.fill();
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = '#0f172a';
+                ctx.stroke();
+                ctx.restore();
+
+                // 라벨 및 병력 수
+                if (n.key || isSelected || GameState.view.zoom >= 1.35) {
+                    ctx.save();
+                    ctx.font = n.key ? 'bold 11px "Noto Sans KR", sans-serif' : '10px "Noto Sans KR", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+                    ctx.lineWidth = 3;
+                    const label = `${n.name} (${totalUnits})`;
+                    ctx.strokeText(label, pos.x, pos.y - radius - 4);
+                    ctx.fillText(label, pos.x, pos.y - radius - 4);
+                    ctx.restore();
+                }
+            }
+
+            // 불꽃 및 충격파 이펙트 업데이트 및 렌더
+            for (let i = GameState.effects.length - 1; i >= 0; i--) {
+                const ef = GameState.effects[i];
+                const pos = nodeToScreen(ef, m);
+                if (ef.kind === 'shock') {
+                    ef.r += 1.4;
+                    ef.alpha -= 0.035;
+                    if (ef.alpha <= 0 || ef.r >= ef.maxR) {
+                        GameState.effects.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, ef.r, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(251, 146, 60, ${ef.alpha})`;
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                    ctx.restore();
+                } else {
+                    ef.x += ef.vx;
+                    ef.y += ef.vy;
+                    ef.life -= 0.032;
+                    if (ef.life <= 0) {
+                        GameState.effects.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, ef.size * ef.life, 0, Math.PI * 2);
+                    ctx.fillStyle = ef.life > 0.55
+                        ? `rgba(251, 191, 36, ${ef.life})`
+                        : `rgba(239, 68, 68, ${ef.life})`;
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        /* =========================================================================
+           9. UI 렌더링 (상단바, 퀵바, 우측 패널)
+           ========================================================================= */
+        function switchTab(tab) {
+            AudioEngine.click();
+            GameState.activeTab = tab;
+            ['node', 'ops', 'tech', 'log'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (!btn) return;
+                btn.className = t === tab
+                    ? 'py-2.5 text-amber-300 border-b-2 border-amber-400'
+                    : 'py-2.5 text-slate-400 hover:text-slate-200';
+            });
+            renderSidePanel();
+        }
+
+        function updateQuickActionBar() {
+            const bar = document.getElementById('quick-action-bar');
+            const sel = getNode(GameState.selectedId);
+            if (!GameState.started || !sel) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            const total = sel.units.inf + sel.units.art + sel.units.arm + sel.units.air;
+            document.getElementById('qa-title').textContent = `${sel.name} (${getFactionLabel(sel.owner)})`;
+            document.getElementById('qa-sub').textContent = `병력 ${total}개 부대 · 방어선 ${sel.fort}단계 · ${isNodeSupplied(sel) ? '보급 양호' : '보급 취약'}`;
+
+            const atkBtn = document.getElementById('qa-attack-btn');
+            if (sel.owner === GameState.faction) {
+                const hasEnemy = getNeighbors(sel.id).some(nb => nb.owner !== GameState.faction);
+                atkBtn.textContent = hasEnemy ? '전선 공격' : '아군 거점';
+                atkBtn.disabled = !hasEnemy;
+                atkBtn.className = hasEnemy
+                    ? 'shrink-0 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
+                    : 'shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 text-slate-500 font-bold cursor-not-allowed';
+            } else {
+                const canAtk = getNeighbors(sel.id).some(nb => nb.owner === GameState.faction && (nb.units.inf + nb.units.art + nb.units.arm + nb.units.air) > 1);
+                atkBtn.textContent = canAtk ? '목표 공격' : '공격 불가';
+                atkBtn.disabled = !canAtk;
+                atkBtn.className = canAtk
+                    ? 'shrink-0 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
+                    : 'shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 text-slate-500 font-bold cursor-not-allowed';
+            }
+        }
+
+        function renderSidePanel() {
+            const container = document.getElementById('side-panel-content');
+            if (!container) return;
+
+            if (GameState.activeTab === 'node') {
+                const node = getNode(GameState.selectedId) || GameState.nodes[0];
+                if (!node) return;
+                const isMine = node.owner === GameState.faction;
+                const neighbors = getNeighbors(node.id);
+                const supplied = isNodeSupplied(node);
+
+                container.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-black text-white">${node.name}</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${node.owner === 'ROK' ? 'bg-sky-500/20 text-sky-300' : 'bg-rose-500/20 text-rose-300'}">
+                                ${getFactionLabel(node.owner)}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                            ${node.key ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">핵심 거점</span>' : ''}
+                            ${node.port ? '<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">항만</span>' : ''}
+                            <span class="px-2 py-0.5 rounded bg-slate-800">방어선 ${node.fort}/5</span>
+                            <span class="px-2 py-0.5 rounded ${supplied ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                                ${supplied ? '보급선 연결' : '보급 고립'}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 pt-1 text-center">
+                            <div class="p-1.5 rounded bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400">보병</div><div class="font-bold text-white">${node.units.inf}</div></div>
+                            <div class="p-1.5 rounded bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400">포병</div><div class="font-bold text-amber-300">${node.units.art}</div></div>
+                            <div class="p-1.5 rounded bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400">기갑</div><div class="font-bold text-sky-300">${node.units.arm}</div></div>
+                            <div class="p-1.5 rounded bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400">항공</div><div class="font-bold text-purple-300">${node.units.air}</div></div>
+                        </div>
+                    </div>
+
+                    ${isMine ? `
+                        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
+                            <div class="font-bold text-amber-300">부대 편성 및 요새화</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button onclick="recruitUnit('${node.id}', 'inf')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left">
+                                    <div class="font-bold text-white">+ 보병대대</div>
+                                    <div class="text-[10px] text-slate-400">예산35 · 군수25 · 인력25</div>
+                                </button>
+                                <button onclick="recruitUnit('${node.id}', 'art')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left">
+                                    <div class="font-bold text-amber-300">+ 포병대대</div>
+                                    <div class="text-[10px] text-slate-400">예산65 · 군수55 · 인력20</div>
+                                </button>
+                                <button onclick="recruitUnit('${node.id}', 'arm')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left">
+                                    <div class="font-bold text-sky-300">+ 기갑중대</div>
+                                    <div class="text-[10px] text-slate-400">예산95 · 군수75 · 인력25</div>
+                                </button>
+                                <button onclick="recruitUnit('${node.id}', 'air')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left">
+                                    <div class="font-bold text-purple-300">+ 항공편대</div>
+                                    <div class="text-[10px] text-slate-400">예산110 · 군수70 · 인력15</div>
+                                </button>
+                            </div>
+                            <button onclick="buildFortification('${node.id}')" class="w-full py-2 px-3 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 border border-emerald-700/60 font-bold text-emerald-200">
+                                방어선 강화 (${60 + node.fort * 20}예산 / ${50 + node.fort * 15}군수)
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+                        <div class="font-bold text-slate-300">인접 연결 거점 (${neighbors.length})</div>
+                        <div class="space-y-1 max-h-40 overflow-y-auto">
+                            ${neighbors.map(nb => {
+                                const canMoveFromHere = nb.owner === GameState.faction && !isMine && (nb.units.inf + nb.units.art + nb.units.arm + nb.units.air) > 1;
+                                const canActFromSelected = isMine && (node.units.inf + node.units.art + node.units.arm + node.units.air) > 1;
+                                return `
+                                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                                        <div>
+                                            <span class="font-bold ${nb.owner === 'ROK' ? 'text-sky-300' : 'text-rose-300'}">${nb.name}</span>
+                                            <span class="text-[10px] text-slate-400 ml-1">병력 ${nb.units.inf + nb.units.art + nb.units.arm + nb.units.air}</span>
+                                        </div>
+                                        ${canActFromSelected ? `
+                                            <button onclick="moveOrAttack('${node.id}', '${nb.id}')" class="px-2 py-0.5 rounded text-[11px] font-bold ${nb.owner === GameState.faction ? 'bg-sky-700 hover:bg-sky-600 text-white' : 'bg-rose-700 hover:bg-rose-600 text-white'}">
+                                                ${nb.owner === GameState.faction ? '이동' : '공격'}
+                                            </button>
+                                        ` : canMoveFromHere ? `
+                                            <button onclick="moveOrAttack('${nb.id}', '${node.id}')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-700 hover:bg-rose-600 text-white">
+                                                출격 공격
+                                            </button>
+                                        ` : `<span class="text-[10px] text-slate-500">연결됨</span>`}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (GameState.activeTab === 'ops') {
+                const isROK = GameState.faction === 'ROK';
+                container.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="font-bold text-amber-300">전술 작전 지휘</div>
+                        <button onclick="useOperation('strike')" class="w-full p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-rose-300">집중 포격 작전</div>
+                                <div class="text-[10px] text-slate-400">선택 적 거점 병력 타격 · 군수90/예산60</div>
+                            </div>
+                            <span class="text-amber-300 font-bold">${GameState.cooldowns.strike > 0 ? GameState.cooldowns.strike + '일' : '사용가능'}</span>
+                        </button>
+                        <button onclick="useOperation('air')" class="w-full p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-purple-300">전술 항공 타격</div>
+                                <div class="text-[10px] text-slate-400">선택 적 거점 방어선·병력 타격 · 군수110/예산85</div>
+                            </div>
+                            <span class="text-amber-300 font-bold">${GameState.cooldowns.air > 0 ? GameState.cooldowns.air + '일' : '사용가능'}</span>
+                        </button>
+                        <button onclick="useOperation('morale')" class="w-full p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-emerald-300">전군 사기 고취</div>
+                                <div class="text-[10px] text-slate-400">전체 사기 +14% · 예산75</div>
+                            </div>
+                            <span class="text-amber-300 font-bold">${GameState.cooldowns.morale > 0 ? GameState.cooldowns.morale + '일' : '사용가능'}</span>
+                        </button>
+                        <button onclick="useOperation('breakthrough')" class="w-full p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-orange-300">기습 돌파 작전</div>
+                                <div class="text-[10px] text-slate-400">전선 기갑 증원 후 최약점 적 거점 돌파 · 예산80/군수75</div>
+                            </div>
+                            <span class="text-amber-300 font-bold">${(GameState.cooldowns.breakthrough || 0) > 0 ? GameState.cooldowns.breakthrough + '일' : '사용가능'}</span>
+                        </button>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="font-bold text-sky-300">${isROK ? '유엔군 및 우방국 지원 요청' : '우방국 전략 지원 요청'}</div>
+                        <button onclick="requestAllySupport(1)" class="w-full p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-white">${isROK ? '우방국 증원군 파병 요청' : '우방국 증원 부대 요청'}</div>
+                                <div class="text-[10px] text-slate-400">주요 거점 보병+3, 포병+1 · 예산70</div>
+                            </div>
+                            <span class="text-sky-300 font-bold">${GameState.cooldowns.ally1 > 0 ? GameState.cooldowns.ally1 + '일' : '요청'}</span>
+                        </button>
+                        <button onclick="requestAllySupport(2)" class="w-full p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-white">${isROK ? '해상·항공 물자 지원' : '대륙 물자·기술 지원'}</div>
+                                <div class="text-[10px] text-slate-400">군수 +150, 연구 +6 · 예산50</div>
+                            </div>
+                            <span class="text-sky-300 font-bold">${GameState.cooldowns.ally2 > 0 ? GameState.cooldowns.ally2 + '일' : '요청'}</span>
+                        </button>
+                        <button onclick="requestAllySupport(3)" class="w-full p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-white">${isROK ? '기갑·화력 지원단 요청' : '기갑·포병 지원단 요청'}</div>
+                                <div class="text-[10px] text-slate-400">주요 거점 기갑+2, 사기 +8% · 예산90</div>
+                            </div>
+                            <span class="text-sky-300 font-bold">${GameState.cooldowns.ally3 > 0 ? GameState.cooldowns.ally3 + '일' : '요청'}</span>
+                        </button>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-900/60 space-y-2">
+                        <div class="font-bold text-rose-300">정전 / 항복 선언</div>
+                        <p class="text-[11px] text-slate-300">전선 유지가 불가능하다고 판단될 때 항복을 선언할 수 있습니다. (2단계 확인)</p>
+                        <button onclick="declareSurrender()" class="w-full py-2 px-3 rounded-lg font-extrabold text-xs ${GameState.surrenderArmed ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-slate-800 hover:bg-rose-900/60 text-rose-300 border border-rose-700/50'}">
+                            ${GameState.surrenderArmed ? '정말로 항복을 선언하려면 한 번 더 누르십시오' : '항복 선언'}
+                        </button>
+                    </div>
+                `;
+            } else if (GameState.activeTab === 'tech') {
+                container.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="font-bold text-purple-300">전술 교리 및 군수 연구</div>
+                        ${TECH_LIST.map(t => {
+                            const done = Boolean(GameState.researched[t.id]);
+                            return `
+                                <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="font-bold text-white">${t.name}</div>
+                                        <div class="text-[10px] text-slate-400">${t.desc}</div>
+                                    </div>
+                                    ${done
+                                        ? '<span class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">완료</span>'
+                                        : `<button onclick="researchTech('${t.id}')" class="px-2.5 py-1 rounded bg-purple-700 hover:bg-purple-600 text-white text-[11px] font-bold">${t.cost} RP</button>`
+                                    }
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-amber-300">사령관 전장 기록장</span>
+                            <button onclick="saveCampaignToStorage(); showMsg('저장 완료', '현재 작전 진행 상황이 저장되었습니다.');" class="px-2.5 py-1 rounded bg-emerald-800 hover:bg-emerald-700 text-[11px] font-bold text-white">수동 저장</button>
+                        </div>
+                        <textarea rows="5" oninput="GameState.notebook=this.value" placeholder="전선 메모와 작전 계획을 기록하십시오..." class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-400">${GameState.notebook || ''}</textarea>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="space-y-1.5">
+                        ${GameState.logs.length === 0
+                            ? '<div class="text-slate-500 text-center py-8">아직 기록된 전황 로그가 없습니다.</div>'
+                            : GameState.logs.map(l => {
+                                const color = l.type === 'success' ? 'text-emerald-300' : l.type === 'alert' ? 'text-rose-300' : l.type === 'battle' ? 'text-amber-300' : 'text-slate-300';
+                                return `
+                                    <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800/90">
+                                        <div class="text-[10px] text-slate-500">${l.dateStr} (${l.day}일차)</div>
+                                        <div class="${color} font-medium">${l.text}</div>
+                                    </div>
+                                `;
+                            }).join('')
+                        }
+                    </div>
+                `;
+            }
+        }
+
+        function renderAll() {
+            const ownedCount = GameState.nodes.filter(n => n.owner === GameState.faction).length;
+            const enemyCount = GameState.nodes.length - ownedCount;
+
+            document.getElementById('date-display').textContent = formatDate(GameState.turnCount);
+            document.getElementById('res-budget').textContent = Math.floor(GameState.resources.budget);
+            document.getElementById('res-supply').textContent = Math.floor(GameState.resources.supply);
+            document.getElementById('res-manpower').textContent = Math.floor(GameState.resources.manpower);
+            document.getElementById('res-rp').textContent = GameState.resources.rp.toFixed(1);
+            document.getElementById('res-morale').textContent = `${Math.round(GameState.resources.morale)}%`;
+
+            const badge = document.getElementById('faction-badge');
+            badge.textContent = getFactionLabel(GameState.faction);
+            badge.className = GameState.faction === 'ROK'
+                ? 'px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold'
+                : 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold';
+
+            document.getElementById('territory-score').textContent =
+                `아군 ${ownedCount} / 적군 ${enemyCount} (승리 목표: ${VICTORY_TARGET}거점)`;
+
+            updateQuickActionBar();
+            renderSidePanel();
+        }
+
+        /* =========================================================================
+           10. 입력 이벤트 및 메인 루프
+           ========================================================================= */
+        let isDraggingMap = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragMoved = false;
+        let lastTapTime = 0;
+        let lastTapNodeId = null;
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDraggingMap = true;
+            dragMoved = false;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingMap) return;
+            const dx = e.clientX - dragStartX;
+            const dy = e.clientY - dragStartY;
+            if (Math.hypot(dx, dy) > 5) dragMoved = true;
+            if (dragMoved) {
+                GameState.view.offsetX += dx;
+                GameState.view.offsetY += dy;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingMap = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (dragMoved) {
+                dragMoved = false;
+                return;
+            }
+            const hit = findNodeAtClientPos(e.clientX, e.clientY);
+            if (hit) handleNodeSelection(hit, false);
+        });
+
+        canvas.addEventListener('dblclick', (e) => {
+            const hit = findNodeAtClientPos(e.clientX, e.clientY);
+            if (hit) handleNodeSelection(hit, true);
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                const t = e.touches[0];
+                isDraggingMap = true;
+                dragMoved = false;
+                dragStartX = t.clientX;
+                dragStartY = t.clientY;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDraggingMap || e.touches.length !== 1) return;
+            const t = e.touches[0];
+            const dx = t.clientX - dragStartX;
+            const dy = t.clientY - dragStartY;
+            if (Math.hypot(dx, dy) > 6) dragMoved = true;
+            if (dragMoved) {
+                GameState.view.offsetX += dx;
+                GameState.view.offsetY += dy;
+                dragStartX = t.clientX;
+                dragStartY = t.clientY;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+            const wasMoved = dragMoved;
+            isDraggingMap = false;
+            dragMoved = false;
+            if (wasMoved || !e.changedTouches || e.changedTouches.length === 0) return;
+            const t = e.changedTouches[0];
+            const hit = findNodeAtClientPos(t.clientX, t.clientY);
+            if (!hit) return;
+
+            const now = Date.now();
+            const isDoubleTap = lastTapNodeId === hit.id && (now - lastTapTime) < 340;
+            lastTapTime = now;
+            lastTapNodeId = hit.id;
+            handleNodeSelection(hit, isDoubleTap);
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            adjustZoom(e.deltaY < 0 ? 0.15 : -0.15);
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        let lastFrameTime = performance.now();
+        function mainLoop(now) {
+            const dt = Math.min(0.25, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (GameState.started && !GameState.ended && GameState.speed > 0) {
+                GameState.tickAccum += dt * GameState.speed * 1.4;
+                while (GameState.tickAccum >= 1.0) {
+                    GameState.tickAccum -= 1.0;
+                    runDailyTick();
+                }
+            }
+
+            drawMap();
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            if (!loadCampaignFromStorage()) {
+                GameState.nodes = JSON.parse(JSON.stringify(BASE_NODES));
+                const hasSave = Boolean(localStorage.getItem(SAVE_STORAGE_KEY));
+                document.getElementById('btn-continue-saved').classList.toggle('hidden', !hasSave);
+                renderAll();
+            }
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
