@@ -249,7 +249,7 @@
         ];
 
         const SAVE_STORAGE_KEY = 'korean_war_1950_save_v1';
-        const VICTORY_TARGET = 58;
+        const VICTORY_TARGET = 62;
 
         /* =========================================================================
            2. 72개 전략 거점 및 연결망 데이터 (정규화 좌표 x, y: 0.0 ~ 1.0)
@@ -562,14 +562,14 @@
             }
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speed = 0.5 + Math.random() * 1.8;
+                const speed = 1.2 + Math.random() * 2.8;
                 GameState.effects.push({
                     x,
                     y,
                     kind: 'flame',
-                    vx: Math.cos(angle) * speed * 0.0012,
-                    vy: -Math.abs(Math.sin(angle)) * speed * 0.0018 - 0.0008,
-                    size: 3 + Math.random() * 5,
+                    dx: Math.cos(angle) * speed,
+                    dy: -Math.abs(Math.sin(angle)) * speed - 0.8,
+                    size: 3.5 + Math.random() * 5.5,
                     life: 1.0
                 });
             }
@@ -605,7 +605,7 @@
 
         function beginCampaign() {
             AudioEngine.build();
-            const diffMult = pendingDifficulty === 'cadet' ? 1.25 : pendingDifficulty === 'supreme' ? 0.82 : 1.0;
+            const diffMult = pendingDifficulty === 'cadet' ? 1.05 : pendingDifficulty === 'supreme' ? 0.68 : 0.85;
 
             GameState.started = true;
             GameState.ended = false;
@@ -618,11 +618,11 @@
             GameState.autoCombat = false;
             GameState.surrenderArmed = false;
             GameState.resources = {
-                budget: Math.round(420 * diffMult),
-                supply: Math.round(380 * diffMult),
-                manpower: Math.round(260 * diffMult),
-                rp: 8,
-                morale: 82
+                budget: Math.round(330 * diffMult),
+                supply: Math.round(300 * diffMult),
+                manpower: Math.round(210 * diffMult),
+                rp: 6,
+                morale: 76
             };
             GameState.nodes = JSON.parse(JSON.stringify(BASE_NODES));
             GameState.researched = {};
@@ -813,8 +813,9 @@
             spawnEffect(dst.x, dst.y, 'flame');
             AudioEngine.battle();
 
-            if (atkStrength >= defStrength * 1.02) {
-                const survRatio = Math.max(0.35, Math.min(0.88, 1 - defStrength / Math.max(1, atkStrength * 1.45)));
+            // 방어측 우위 강화 및 공격측 소모 증가로 난이도 상향
+            if (atkStrength >= defStrength * 1.16) {
+                const survRatio = Math.max(0.28, Math.min(0.80, 1 - defStrength / Math.max(1, atkStrength * 1.32)));
                 dst.owner = GameState.faction;
                 dst.fort = Math.max(0, dst.fort - 1);
                 dst.units = {
@@ -823,16 +824,16 @@
                     arm: Math.round(moveArm * survRatio),
                     air: Math.round(moveAir * survRatio)
                 };
-                GameState.resources.morale = Math.min(100, GameState.resources.morale + (dst.key ? 4 : 2));
+                GameState.resources.morale = Math.min(100, GameState.resources.morale + (dst.key ? 3 : 1));
                 GameState.selectedId = dst.id;
                 AudioEngine.capture();
                 addLog(`${src.name} → ${dst.name} 공격 성공! 거점 점령`, 'success');
             } else {
-                const lossRatio = Math.min(0.75, atkStrength / Math.max(1, defStrength * 1.35));
-                dst.units.inf = Math.max(1, Math.round(dst.units.inf * (1 - lossRatio * 0.5)));
-                dst.units.art = Math.max(0, Math.round(dst.units.art * (1 - lossRatio * 0.35)));
-                GameState.resources.morale = Math.max(10, GameState.resources.morale - 2);
-                addLog(`${src.name} → ${dst.name} 공격 격퇴됨 (적 병력 일부 손실)`, 'battle');
+                const lossRatio = Math.min(0.85, atkStrength / Math.max(1, defStrength * 1.25));
+                dst.units.inf = Math.max(1, Math.round(dst.units.inf * (1 - lossRatio * 0.35)));
+                dst.units.art = Math.max(0, Math.round(dst.units.art * (1 - lossRatio * 0.25)));
+                GameState.resources.morale = Math.max(10, GameState.resources.morale - 3);
+                addLog(`${src.name} → ${dst.name} 공격 격퇴됨 (적 병력 소폭 감소)`, 'battle');
             }
 
             checkVictoryOrDefeat();
@@ -1023,26 +1024,28 @@
 
         function runEnemyAITurn() {
             const enemyFaction = getEnemyFaction();
-            const diffAtkMult = GameState.difficulty === 'cadet' ? 0.78 : GameState.difficulty === 'supreme' ? 1.18 : 0.96;
+            const diffAtkMult = GameState.difficulty === 'cadet' ? 0.92 : GameState.difficulty === 'supreme' ? 1.35 : 1.12;
             const enemyNodes = GameState.nodes.filter(n => n.owner === enemyFaction);
             if (enemyNodes.length === 0) return;
 
-            if (GameState.turnCount % 4 === 0) {
+            // 적군 보강 빈도 및 규모 상향
+            if (GameState.turnCount % 3 === 0) {
                 const candidates = enemyNodes.filter(n => n.key || getNeighbors(n.id).some(nb => nb.owner === GameState.faction));
                 const pick = candidates[Math.floor(Math.random() * candidates.length)] || enemyNodes[0];
                 if (pick) {
                     pick.units.inf += GameState.difficulty === 'supreme' ? 2 : 1;
-                    if (GameState.turnCount % 8 === 0) pick.units.art += 1;
+                    if (GameState.turnCount % 6 === 0) pick.units.art += 1;
+                    if (GameState.turnCount % 9 === 0) pick.units.arm += 1;
                 }
             }
 
-            if (GameState.turnCount % 3 !== 0) return;
+            if (GameState.turnCount % 2 !== 0) return;
 
             let aiAttacks = 0;
             for (const src of enemyNodes) {
-                if (aiAttacks >= 2) break;
+                if (aiAttacks >= 3) break;
                 const totalSrc = src.units.inf + src.units.art + src.units.arm + src.units.air;
-                if (totalSrc < 5) continue;
+                if (totalSrc < 4) continue;
 
                 const playerTargets = getNeighbors(src.id).filter(nb => nb.owner === GameState.faction);
                 if (playerTargets.length === 0) continue;
@@ -1050,10 +1053,10 @@
                 playerTargets.sort((a, b) => getNodeStrength(a, 'def') - getNodeStrength(b, 'def'));
                 const target = playerTargets[0];
 
-                const atkPower = (Math.max(0, src.units.inf - 1) * 1.0 + src.units.art * 1.6 + src.units.arm * 2.05) * diffAtkMult;
+                const atkPower = (Math.max(0, src.units.inf - 1) * 1.05 + src.units.art * 1.7 + src.units.arm * 2.2) * diffAtkMult;
                 const defPower = getNodeStrength(target, 'def');
 
-                if (atkPower >= defPower * 0.95) {
+                if (atkPower >= defPower * 0.88) {
                     const moveInf = Math.max(0, src.units.inf - 1);
                     const moveArt = src.units.art;
                     const moveArm = src.units.arm;
@@ -1064,19 +1067,19 @@
                     spawnEffect(target.x, target.y, 'shock');
                     spawnEffect(target.x, target.y, 'flame');
 
-                    if (atkPower >= defPower * 1.05) {
+                    if (atkPower >= defPower * 0.98) {
                         target.owner = enemyFaction;
                         target.units = {
-                            inf: Math.max(1, Math.round(moveInf * 0.65)),
-                            art: Math.round(moveArt * 0.65),
-                            arm: Math.round(moveArm * 0.65),
+                            inf: Math.max(1, Math.round(moveInf * 0.72)),
+                            art: Math.round(moveArt * 0.72),
+                            arm: Math.round(moveArm * 0.72),
                             air: 0
                         };
-                        GameState.resources.morale = Math.max(10, GameState.resources.morale - (target.key ? 4 : 2));
+                        GameState.resources.morale = Math.max(10, GameState.resources.morale - (target.key ? 5 : 3));
                         addLog(`적군(${src.name} → ${target.name}) 공세로 거점 상실!`, 'alert');
                     } else {
-                        target.units.inf = Math.max(1, Math.round(target.units.inf * 0.72));
-                        addLog(`적군(${src.name} → ${target.name}) 공격을 아군이 방어해냈습니다.`, 'battle');
+                        target.units.inf = Math.max(1, Math.round(target.units.inf * 0.65));
+                        addLog(`적군(${src.name} → ${target.name}) 공격을 아군이 힘겹게 방어했습니다.`, 'battle');
                     }
                     aiAttacks++;
                 }
@@ -1147,15 +1150,15 @@
             const portCount = owned.filter(n => n.port).length;
             const keyCount = owned.filter(n => n.key).length;
             const supplyMult = GameState.researched.supply_net ? 1.18 : 1.0;
-            const diffInc = GameState.difficulty === 'cadet' ? 1.2 : GameState.difficulty === 'supreme' ? 0.85 : 1.0;
+            const diffInc = GameState.difficulty === 'cadet' ? 1.0 : GameState.difficulty === 'supreme' ? 0.72 : 0.88;
 
-            GameState.resources.budget += (16 + owned.length * 0.8 + keyCount * 3.5) * diffInc;
-            GameState.resources.supply += (14 + owned.length * 0.7 + portCount * 3.0) * supplyMult * diffInc;
-            GameState.resources.manpower += (10 + owned.length * 0.55) * diffInc;
-            GameState.resources.rp += (0.85 + keyCount * 0.25) * diffInc;
+            GameState.resources.budget += (13 + owned.length * 0.65 + keyCount * 3.0) * diffInc;
+            GameState.resources.supply += (11 + owned.length * 0.55 + portCount * 2.5) * supplyMult * diffInc;
+            GameState.resources.manpower += (8 + owned.length * 0.45) * diffInc;
+            GameState.resources.rp += (0.7 + keyCount * 0.22) * diffInc;
 
             for (const n of GameState.nodes) {
-                if (!isNodeSupplied(n) && n.units.inf > 1 && GameState.turnCount % 3 === 0) {
+                if (!isNodeSupplied(n) && n.units.inf > 1 && GameState.turnCount % 2 === 0) {
                     n.units.inf -= 1;
                 }
             }
@@ -1218,12 +1221,13 @@
             const dpr = window.devicePixelRatio || 1;
             const w = canvas.width / dpr;
             const h = canvas.height / dpr;
-            const padX = Math.max(24, w * 0.08);
-            const padY = Math.max(20, h * 0.06);
+            const padX = Math.max(14, w * 0.03);
+            const padY = Math.max(12, h * 0.03);
             const usableW = Math.max(120, w - padX * 2);
             const usableH = Math.max(140, h - padY * 2);
 
-            const aspectRatio = 0.62;
+            // 거점 좌표(x: 0.22~0.88, y: 0.08~0.96) 기준 실제 한반도 비율에 맞춘 지도 프레임
+            const aspectRatio = 1.05;
             let drawW = usableW;
             let drawH = drawW / aspectRatio;
             if (drawH > usableH) {
@@ -1298,82 +1302,118 @@
             updateQuickActionBar();
         }
 
-        function drawMap() {
-            const m = getMapMetrics();
-            ctx.clearRect(0, 0, m.w, m.h);
-
-            // 배경 해양 그라데이션
-            const bgGrad = ctx.createLinearGradient(0, 0, 0, m.h);
-            bgGrad.addColorStop(0, '#071120');
-            bgGrad.addColorStop(0.5, '#0b192e');
-            bgGrad.addColorStop(1, '#060d18');
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, m.w, m.h);
-
-            // 은은한 전술 격자선
-            ctx.save();
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
-            ctx.lineWidth = 1;
-            for (let gx = 0.1; gx < 1.0; gx += 0.1) {
-                const sx = m.left + gx * m.width;
-                ctx.beginPath();
-                ctx.moveTo(sx, m.top);
-                ctx.lineTo(sx, m.top + m.height);
-                ctx.stroke();
-            }
-            for (let gy = 0.1; gy < 1.0; gy += 0.1) {
-                const sy = m.top + gy * m.height;
-                ctx.beginPath();
-                ctx.moveTo(m.left, sy);
-                ctx.lineTo(m.left + m.width, sy);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-            // 실제 한반도 본토 및 제주도 해안선 윤곽 (정규화 좌표 기준)
-            const mainlandPoly = [
-                [0.21, 0.13], [0.28, 0.11], [0.36, 0.09], [0.44, 0.08], [0.56, 0.07],
-                [0.66, 0.10], [0.76, 0.12], [0.85, 0.11], [0.91, 0.06], [0.89, 0.13],
-                [0.83, 0.16], [0.75, 0.18], [0.68, 0.23], [0.62, 0.26], [0.58, 0.36],
-                [0.57, 0.44], [0.62, 0.52], [0.66, 0.59], [0.68, 0.66], [0.69, 0.75],
-                [0.66, 0.82], [0.62, 0.88], [0.55, 0.88], [0.48, 0.89], [0.43, 0.93],
-                [0.36, 0.91], [0.31, 0.91], [0.33, 0.82], [0.34, 0.74], [0.32, 0.67],
-                [0.36, 0.62], [0.34, 0.57], [0.36, 0.52], [0.30, 0.50], [0.25, 0.46],
-                [0.22, 0.37], [0.25, 0.29], [0.21, 0.22], [0.19, 0.17]
+        function tracePeninsulaCoastline(ctx, m) {
+            // 거점 좌표계(x: 0.22~0.88, y: 0.08~0.96)와 정확히 일치하도록 보정한 한반도 본토 해안선 폴리곤
+            const pts = [
+                // 압록강 하구 ~ 의주/신의주 ~ 삭주/창성/만포
+                [0.20, 0.145], [0.24, 0.125], [0.29, 0.105], [0.36, 0.085], [0.44, 0.072],
+                // 자강·양강 ~ 혜산 ~ 함경북도 북동 돌출부(청진/김책)
+                [0.51, 0.078], [0.56, 0.062], [0.64, 0.065], [0.74, 0.072], [0.84, 0.055],
+                [0.91, 0.068], [0.90, 0.115], [0.85, 0.155], [0.80, 0.135], [0.75, 0.180],
+                // 단천 ~ 신포 ~ 흥남/함흥 ~ 영흥만 ~ 원산만
+                [0.70, 0.225], [0.64, 0.255], [0.59, 0.265], [0.57, 0.305], [0.58, 0.355],
+                // 강원 동해안 ~ 고저/통천 ~ 강릉 ~ 삼척 ~ 울진 ~ 영일만(포항) ~ 울산 ~ 부산
+                [0.58, 0.405], [0.59, 0.455], [0.63, 0.520], [0.67, 0.585], [0.69, 0.645],
+                [0.69, 0.745], [0.66, 0.815], [0.63, 0.875], [0.60, 0.885],
+                // 남해안 (마산/진주 ~ 여수 ~ 목포/해남)
+                [0.55, 0.880], [0.49, 0.880], [0.43, 0.925], [0.37, 0.885], [0.30, 0.915],
+                // 서해 남부 ~ 군산 ~ 홍성/태안 ~ 아산/인천 ~ 강화/연안
+                [0.33, 0.765], [0.32, 0.695], [0.35, 0.655], [0.33, 0.580], [0.29, 0.515],
+                // 황해도 해안 ~ 해주 ~ 남포 ~ 신안주/정주
+                [0.25, 0.470], [0.22, 0.375], [0.24, 0.300], [0.21, 0.225], [0.20, 0.175]
             ];
 
-            ctx.save();
             ctx.beginPath();
-            mainlandPoly.forEach(([nx, ny], idx) => {
+            pts.forEach(([nx, ny], idx) => {
                 const pt = nodeToScreen({ x: nx, y: ny }, m);
                 if (idx === 0) ctx.moveTo(pt.x, pt.y);
                 else ctx.lineTo(pt.x, pt.y);
             });
             ctx.closePath();
-            ctx.fillStyle = 'rgba(30, 48, 72, 0.88)';
+        }
+
+        function drawMap() {
+            const m = getMapMetrics();
+            ctx.clearRect(0, 0, m.w, m.h);
+
+            // 배경 바다
+            const seaGrad = ctx.createLinearGradient(0, 0, 0, m.h);
+            seaGrad.addColorStop(0, '#0c192e');
+            seaGrad.addColorStop(1, '#071020');
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(0, 0, m.w, m.h);
+
+            // 위·경도 전술 격자
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+            ctx.lineWidth = 1;
+            const gridStep = Math.max(36, 48 * GameState.view.zoom);
+            for (let gx = (m.left % gridStep); gx < m.w; gx += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, m.h);
+                ctx.stroke();
+            }
+            for (let gy = (m.top % gridStep); gy < m.h; gy += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(m.w, gy);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // 한반도 본토 육지 폴리곤 채우기
+            ctx.save();
+            tracePeninsulaCoastline(ctx, m);
+            const landGrad = ctx.createLinearGradient(m.left, m.top, m.left + m.width, m.top + m.height);
+            landGrad.addColorStop(0, 'rgba(38, 58, 86, 0.94)');
+            landGrad.addColorStop(0.55, 'rgba(30, 48, 72, 0.92)');
+            landGrad.addColorStop(1, 'rgba(22, 37, 58, 0.94)');
+            ctx.fillStyle = landGrad;
             ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = 'rgba(186, 204, 226, 0.55)';
             ctx.stroke();
+            ctx.restore();
+
+            // 백두대간/산맥 능선 가이드 (입체감)
+            const ridgePts = [
+                [0.55, 0.10], [0.52, 0.18], [0.53, 0.32], [0.53, 0.46],
+                [0.57, 0.57], [0.56, 0.68], [0.52, 0.78], [0.47, 0.86]
+            ];
+            ctx.save();
+            ctx.beginPath();
+            ridgePts.forEach(([rx, ry], idx) => {
+                const rp = nodeToScreen({ x: rx, y: ry }, m);
+                if (idx === 0) ctx.moveTo(rp.x, rp.y);
+                else ctx.lineTo(rp.x, rp.y);
+            });
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.restore();
 
             // 제주도 윤곽
             const jejuCenter = nodeToScreen({ x: 0.35, y: 0.96 }, m);
+            ctx.save();
             ctx.beginPath();
-            ctx.ellipse(jejuCenter.x, jejuCenter.y, Math.max(10, m.width * 0.045), Math.max(5, m.height * 0.015), -0.1, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(30, 48, 72, 0.88)';
+            ctx.ellipse(jejuCenter.x, jejuCenter.y, Math.max(11, m.width * 0.048), Math.max(5.5, m.height * 0.016), -0.1, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34, 54, 80, 0.94)';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(186, 204, 226, 0.55)';
+            ctx.lineWidth = 1.7;
             ctx.stroke();
+            ctx.restore();
 
             // 초기 38선 참고선
             const dmzLeft = nodeToScreen({ x: 0.24, y: 0.505 }, m);
             const dmzRight = nodeToScreen({ x: 0.62, y: 0.505 }, m);
+            ctx.save();
             ctx.beginPath();
             ctx.setLineDash([4, 4]);
             ctx.moveTo(dmzLeft.x, dmzLeft.y);
             ctx.lineTo(dmzRight.x, dmzRight.y);
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
             ctx.lineWidth = 1.2;
             ctx.stroke();
             ctx.restore();
@@ -1396,15 +1436,15 @@
                 ctx.moveTo(pA.x, pA.y);
                 ctx.lineTo(pB.x, pB.y);
                 if (touchesSel) {
-                    ctx.strokeStyle = isFrontline ? 'rgba(251, 113, 133, 0.92)' : 'rgba(251, 191, 36, 0.85)';
-                    ctx.lineWidth = 2.6;
+                    ctx.strokeStyle = isFrontline ? 'rgba(251, 113, 133, 0.95)' : 'rgba(251, 191, 36, 0.9)';
+                    ctx.lineWidth = 2.8;
                 } else if (isFrontline) {
-                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.58)';
-                    ctx.lineWidth = 2.0;
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.68)';
+                    ctx.lineWidth = 2.2;
                     ctx.setLineDash([5, 4]);
                 } else {
-                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-                    ctx.lineWidth = 1.2;
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+                    ctx.lineWidth = 1.25;
                 }
                 ctx.stroke();
                 ctx.restore();
@@ -1415,14 +1455,25 @@
                 const pos = nodeToScreen(n, m);
                 const totalUnits = n.units.inf + n.units.art + n.units.arm + n.units.air;
                 const isSelected = sel && sel.id === n.id;
-                const radius = (n.key ? 7.2 : 5.2) * Math.min(1.35, Math.max(0.8, GameState.view.zoom * 0.92));
+                const radius = (n.key ? 7.6 : 5.4) * Math.min(1.35, Math.max(0.82, GameState.view.zoom * 0.92));
 
                 if (isSelected) {
                     ctx.save();
                     ctx.beginPath();
-                    ctx.arc(pos.x, pos.y, radius + 5, 0, Math.PI * 2);
+                    ctx.arc(pos.x, pos.y, radius + 5.5, 0, Math.PI * 2);
                     ctx.strokeStyle = '#fbbf24';
-                    ctx.lineWidth = 2.2;
+                    ctx.lineWidth = 2.3;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 방어선 링 표시 (fort >= 2)
+                if (n.fort >= 2) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, radius + 2.4, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+                    ctx.lineWidth = 1.2;
                     ctx.stroke();
                     ctx.restore();
                 }
@@ -1438,19 +1489,20 @@
                 ctx.restore();
 
                 // 라벨 및 병력 수
-                if (n.key || isSelected || GameState.view.zoom >= 1.35) {
+                if (n.key || isSelected || GameState.view.zoom >= 1.3) {
                     ctx.save();
                     ctx.font = n.key ? 'bold 11px "Noto Sans KR", sans-serif' : '10px "Noto Sans KR", sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillStyle = '#f8fafc';
-                    ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+                    ctx.lineWidth = 3.2;
                     const label = `${n.name} (${totalUnits})`;
                     ctx.strokeText(label, pos.x, pos.y - radius - 4);
                     ctx.fillText(label, pos.x, pos.y - radius - 4);
                     ctx.restore();
                 }
             }
+
             // 불꽃 및 충격파 이펙트 업데이트 및 렌더 (기준 좌표는 고정하고 오프셋만 화면 픽셀로 적용)
             for (let i = GameState.effects.length - 1; i >= 0; i--) {
                 const ef = GameState.effects[i];
