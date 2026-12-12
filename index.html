@@ -580,6 +580,11 @@
                     <div class="text-[11px] text-slate-300">적 거점 수비 병력 22% 타격 및 사기 저하</div>
                     <div class="font-mono-tech text-[10px] text-amber-300">비용: 35📦 8🔬</div>
                 </button>
+                <button type="button" onclick="executeEmergencySupplyDrop()" class="sm:col-span-2 p-3 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-500/50 text-left space-y-1 transition">
+                    <div class="font-extrabold text-sky-300">🪂 전선 긴급 탄약·연료 투하</div>
+                    <div class="text-[11px] text-slate-300">아군 거점에 2턴간 전투 효율 +20% 공수 보급 버프 및 사기 +3% 부여</div>
+                    <div class="font-mono-tech text-[10px] text-amber-300">비용: 30📦 6🔬</div>
+                </button>
             </div>
             <div class="pt-1 text-right">
                 <button type="button" onclick="closeDepotModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">닫기</button>
@@ -783,12 +788,12 @@
         ];
 
         const INITIAL_GENERALS = [
-            { id: 'macarthur', name: '더글러스 맥아더', faction: 'rok', title: '유엔군 총사령관', atkBonus: 0.22, defBonus: 0.12, cityId: 'incheon', skillName: '인천상륙 지휘', cooldown: 0 },
-            { id: 'paik', name: '백선엽', faction: 'rok', title: '제1사단장', atkBonus: 0.18, defBonus: 0.22, cityId: 'daegu', skillName: '다부동 사수', cooldown: 0 },
-            { id: 'walker', name: '월턴 워커', faction: 'rok', title: '미 제8군 사령관', atkBonus: 0.15, defBonus: 0.25, cityId: 'busan', skillName: '기동 방어선', cooldown: 0 },
-            { id: 'kimchaek', name: '김책', faction: 'dprk', title: '전선사령관', atkBonus: 0.22, defBonus: 0.14, cityId: 'pyongyang', skillName: '전격 돌파', cooldown: 0 },
-            { id: 'choi', name: '최용건', faction: 'dprk', title: '민족보위상', atkBonus: 0.16, defBonus: 0.20, cityId: 'chorwon', skillName: '종심 방어', cooldown: 0 },
-            { id: 'kang', name: '강건', faction: 'dprk', title: '총참모장', atkBonus: 0.20, defBonus: 0.15, cityId: 'kaesong', skillName: '야간 기습', cooldown: 0 }
+            { id: 'macarthur', name: '더글러스 맥아더', faction: 'rok', title: '유엔군 총사령관', rank: 1, atkBonus: 0.22, defBonus: 0.12, cityId: 'incheon', skillName: '인천상륙 지휘', cooldown: 0 },
+            { id: 'paik', name: '백선엽', faction: 'rok', title: '제1사단장', rank: 1, atkBonus: 0.18, defBonus: 0.22, cityId: 'daegu', skillName: '다부동 사수', cooldown: 0 },
+            { id: 'walker', name: '월턴 워커', faction: 'rok', title: '미 제8군 사령관', rank: 1, atkBonus: 0.15, defBonus: 0.25, cityId: 'busan', skillName: '기동 방어선', cooldown: 0 },
+            { id: 'kimchaek', name: '김책', faction: 'dprk', title: '전선사령관', rank: 1, atkBonus: 0.22, defBonus: 0.14, cityId: 'pyongyang', skillName: '전격 돌파', cooldown: 0 },
+            { id: 'choi', name: '최용건', faction: 'dprk', title: '민족보위상', rank: 1, atkBonus: 0.16, defBonus: 0.20, cityId: 'chorwon', skillName: '종심 방어', cooldown: 0 },
+            { id: 'kang', name: '강건', faction: 'dprk', title: '총참모장', rank: 1, atkBonus: 0.20, defBonus: 0.15, cityId: 'kaesong', skillName: '야간 기습', cooldown: 0 }
         ];
 
         // ==================== 한반도 108개 전략 거점 데이터 ====================
@@ -964,6 +969,25 @@
                 ]
             },
             {
+                id: 'nakdong_dabudong',
+                turn: 6,
+                title: '전선 고착과 다부동·영천 결전',
+                desc: '주력 부대들이 치열한 소모전에 돌입했습니다. 사령부는 화력 집중과 예비대 편성 중 전략 방향을 결정해야 합니다.',
+                choices: [
+                    { label: '💣 포병·기갑 집중 투입 (수도 기갑 +1, 포병 +2)', effect: (gs) => {
+                        const cap = gs.cities.find(c => c.owner === gs.playerFaction && c.isCapital) || gs.cities.find(c => c.owner === gs.playerFaction);
+                        if (cap) {
+                            cap.units.armor = (cap.units.armor || 0) + 1;
+                            cap.units.artillery = (cap.units.artillery || 0) + 2;
+                        }
+                    }},
+                    { label: '🪖 학도병·예비사단 긴급 편성 (병력 +55, 사기 +5%)', effect: (gs) => {
+                        gs.manpower += 55;
+                        gs.morale = Math.min(100, gs.morale + 5);
+                    }}
+                ]
+            },
+            {
                 id: 'un_intervention',
                 turn: 10,
                 title: '국제 전선 개입 및 대규모 증원',
@@ -981,6 +1005,25 @@
                     { label: '📡 정보전 강화 (연구 포인트 +55, 사기 +6%)', effect: (gs) => {
                         gs.rp += 55;
                         gs.morale = Math.min(100, gs.morale + 6);
+                    }}
+                ]
+            },
+            {
+                id: 'hungnam_redeployment',
+                turn: 16,
+                title: '동해안 해상 수송 및 전략 재배치',
+                desc: '해상 수송 함대가 동해안 항구에 집결했습니다. 항구 방어 강화 또는 대규모 상륙 예비대 확보를 선택할 수 있습니다.',
+                choices: [
+                    { label: '⚓ 항구 요새화 및 해군 지원 (보급 +60, 연구 포인트 +35)', effect: (gs) => {
+                        gs.supplies += 60;
+                        gs.rp += 35;
+                    }},
+                    { label: '🛡️ 전선 공병·방공망 확충 (전선 거점 공병 +1, 방공 +1)', effect: (gs) => {
+                        const front = gs.cities.filter(c => c.owner === gs.playerFaction).slice(0, 4);
+                        front.forEach(c => {
+                            c.units.engineer = (c.units.engineer || 0) + 1;
+                            c.units.aa = (c.units.aa || 0) + 1;
+                        });
                     }}
                 ]
             },
@@ -1869,6 +1912,9 @@
                 if ((gameState.nuclear.fallout[city.id] || 0) > 0) {
                     basePower *= 0.65;
                 }
+                if ((city.supplyBuffTurns || 0) > 0) {
+                    basePower *= 1.20;
+                }
                 if (!isCitySupplied(city)) {
                     basePower *= 0.72;
                 }
@@ -1879,6 +1925,7 @@
             if (isAttacker && gameState.selectedNodeId) {
                 const fromCity = getCity(gameState.selectedNodeId);
                 if (fromCity) {
+                    if ((fromCity.supplyBuffTurns || 0) > 0) basePower *= 1.20;
                     const gen = gameState.generals.find(g => g.cityId === fromCity.id && g.faction === fromCity.owner);
                     if (gen) basePower *= 1 + gen.atkBonus;
                 }
@@ -2102,56 +2149,24 @@
             updateDetailPanel();
         }
 
-        function executeSpecialOp(opType) {
-            const target = getCity(document.getElementById('specops-target-select')?.value);
+        function executeEmergencySupplyDrop() {
+            const target = getCity(document.getElementById('depot-target-select')?.value);
             if (!target) return;
-
-            if (opType === 'airstrike') {
-                if (target.owner === gameState.playerFaction) {
-                    showToast('정밀 융단폭격은 적 거점을 대상으로만 실행할 수 있습니다.');
-                    return;
-                }
-                if (gameState.supplies < 40 || gameState.rp < 10) {
-                    showToast('자원이 부족합니다 (필요: 40📦 10🔬).');
-                    return;
-                }
-                gameState.supplies -= 40;
-                gameState.rp -= 10;
-                applyLossesByRatio(target.units, 0.30);
-                target.fortLv = Math.max(0, (target.fortLv || 0) - 1);
-                SoundFX.battle();
-                spawnExplosion(target.x, target.y, '#fb7185');
-                addLog(`✈️ 정밀 융단폭격 실행! [${getCityDisplayName(target)}] 적 병력 30% 타격 및 요새 약화.`, 'battle');
-            } else if (opType === 'airdrop') {
-                if (target.owner !== gameState.playerFaction) {
-                    showToast('긴급 공수증원은 아군 거점에 투입해야 합니다.');
-                    return;
-                }
-                if (gameState.supplies < 45 || gameState.manpower < 18) {
-                    showToast('자원이 부족합니다 (필요: 45📦 18👥).');
-                    return;
-                }
-                gameState.supplies -= 45;
-                gameState.manpower -= 18;
-                target.units.infantry = (Number(target.units.infantry) || 0) + 3;
-                target.units.artillery = (Number(target.units.artillery) || 0) + 1;
-                SoundFX.recruit();
-                addLog(`🪂 긴급 공수증원 완료! [${getCityDisplayName(target)}] 보병 +3, 포병 +1 투하.`, 'info');
-            } else if (opType === 'sabotage') {
-                if (gameState.supplies < 25 || gameState.rp < 15) {
-                    showToast('자원이 부족합니다 (필요: 25📦 15🔬).');
-                    return;
-                }
-                gameState.supplies -= 25;
-                gameState.rp -= 15;
-                gameState.aiSupplies = Math.max(0, gameState.aiSupplies - 35);
-                gameState.aiMorale = Math.max(15, gameState.aiMorale - 6);
-                gameState.morale = Math.min(100, gameState.morale + 4);
-                SoundFX.recruit();
-                addLog(`🕵️ 유격·첩보교란 성공! 적 보급 -35, 적 사기 -6%, 아군 사기 +4%.`, 'info');
+            if (target.owner !== gameState.playerFaction) {
+                showToast('긴급 탄약·연료 투하는 아군 거점에만 실행할 수 있습니다.');
+                return;
             }
-
-            closeSpecialOpsModal();
+            if (gameState.supplies < 30 || gameState.rp < 6) {
+                showToast('자원이 부족합니다 (필요: 30📦 6🔬).');
+                return;
+            }
+            gameState.supplies -= 30;
+            gameState.rp -= 6;
+            target.supplyBuffTurns = 2;
+            gameState.morale = Math.min(100, gameState.morale + 3);
+            SoundFX.recruit();
+            addLog(`🪂 [${getCityDisplayName(target)}] 긴급 탄약·연료 투하 완료! 2턴간 전투력 +20% 상승.`, 'info');
+            closeDepotModal();
             updateHUD();
             renderMap();
             updateDetailPanel();
@@ -2307,19 +2322,36 @@
             updateDetailPanel();
         }
 
-        function upgradeFortification(cityId) {
+        function recruitCorpsPreset(cityId, presetType) {
             const city = getCity(cityId);
-            if (!city || city.owner !== gameState.playerFaction || city.fortLv >= 5) return;
-            const civDiscount = Math.max(0.72, 1 - (gameState.techLevels.civil_defense || 0) * 0.06);
-            const cost = Math.max(18, Math.round((city.fortLv + 1) * 34 * civDiscount));
-            if (gameState.supplies < cost) {
-                showToast(`요새 증축 보급품이 부족합니다 (${cost}📦).`);
-                return;
+            if (!city || city.owner !== gameState.playerFaction) return;
+
+            if (presetType === 'strike') {
+                if (gameState.supplies < 78 || gameState.manpower < 40) {
+                    showToast('기동타격대 편성 자원이 부족합니다 (필요: 78📦 40👥).');
+                    return;
+                }
+                gameState.supplies -= 78;
+                gameState.manpower -= 40;
+                city.units.infantry = (city.units.infantry || 0) + 1;
+                city.units.armor = (city.units.armor || 0) + 1;
+                city.units.artillery = (city.units.artillery || 0) + 1;
+                SoundFX.recruit();
+                addLog(`⚡ [${getCityDisplayName(city)}] 기동타격군단(보병·기갑·포병 각 +1) 일괄 편성!`, 'info');
+            } else if (presetType === 'defense') {
+                if (gameState.supplies < 56 || gameState.manpower < 32) {
+                    showToast('요새수비대 편성 자원이 부족합니다 (필요: 56📦 32👥).');
+                    return;
+                }
+                gameState.supplies -= 56;
+                gameState.manpower -= 32;
+                city.units.infantry = (city.units.infantry || 0) + 1;
+                city.units.engineer = (city.units.engineer || 0) + 1;
+                city.units.aa = (city.units.aa || 0) + 1;
+                SoundFX.recruit();
+                addLog(`🛡️ [${getCityDisplayName(city)}] 요새수비군단(보병·공병·방공 각 +1) 일괄 편성!`, 'info');
             }
-            gameState.supplies -= cost;
-            city.fortLv += 1;
-            SoundFX.recruit();
-            addLog(`🛡️ [${getCityDisplayName(city)}] 방어 요새 Lv.${city.fortLv} 증축 완료.`, 'info');
+
             updateHUD();
             renderMap();
             updateDetailPanel();
@@ -2398,7 +2430,7 @@
             const city = getCity(gen.cityId);
             if (!city || city.owner !== gameState.playerFaction) return;
 
-            gen.cooldown = 4;
+            gen.cooldown = Math.max(2, 5 - (gen.rank || 1));
             city.units.infantry += 2;
             city.units.artillery += 1;
             gameState.morale = Math.min(100, gameState.morale + 5);
@@ -2406,6 +2438,29 @@
             addLog(`⚡ 지휘관 특수작전 [${gen.skillName}] 발동! (${getCityDisplayName(city)} 증원 및 사기 상승)`, 'info');
             updateHUD();
             renderMap();
+            renderGeneralsPanel();
+            updateDetailPanel();
+        }
+
+        function promoteGeneral(genId) {
+            const gen = gameState.generals.find(g => g.id === genId);
+            if (!gen) return;
+            const curRank = gen.rank || 1;
+            if (curRank >= 4) return;
+            const supCost = curRank * 40;
+            const rpCost = curRank * 18;
+            if (gameState.supplies < supCost || gameState.rp < rpCost) {
+                showToast(`지휘관 승급 자원이 부족합니다 (필요: ${supCost}📦 ${rpCost}🔬).`);
+                return;
+            }
+            gameState.supplies -= supCost;
+            gameState.rp -= rpCost;
+            gen.rank = curRank + 1;
+            gen.atkBonus = +(gen.atkBonus + 0.06).toFixed(2);
+            gen.defBonus = +(gen.defBonus + 0.06).toFixed(2);
+            SoundFX.recruit();
+            addLog(`🎖️ ${gen.name} 지휘관 ★${gen.rank}성 승급! 공방 지휘 보너스 +6% 상승.`, 'info');
+            updateHUD();
             renderGeneralsPanel();
             updateDetailPanel();
         }
@@ -2440,6 +2495,10 @@
 
             gameState.generals.forEach(g => {
                 if (g.cooldown > 0) g.cooldown -= 1;
+            });
+
+            gameState.cities.forEach(c => {
+                if ((c.supplyBuffTurns || 0) > 0) c.supplyBuffTurns -= 1;
             });
 
             const ev = HISTORICAL_EVENTS.find(e => e.turn === gameState.turn && !gameState.triggeredEvents.includes(e.id));
@@ -2748,7 +2807,19 @@
                 `}
 
                 <div class="space-y-1.5">
-                    <div class="text-[11px] font-extrabold text-slate-400">주둔 사단 현황 및 신규 편성</div>
+                    <div class="flex items-center justify-between">
+                        <div class="text-[11px] font-extrabold text-slate-400">주둔 사단 현황 및 신규 편성</div>
+                        ${isMine ? `
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="recruitCorpsPreset('${city.id}', 'strike')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-extrabold text-[10px]" title="보병+기갑+포병 각 1부대 일괄 편성 (78📦 40👥)">
+                                    ⚡ 기동군단
+                                </button>
+                                <button type="button" onclick="recruitCorpsPreset('${city.id}', 'defense')" class="px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-extrabold text-[10px]" title="보병+공병+방공 각 1부대 일괄 편성 (56📦 32👥)">
+                                    🛡️ 수비군단
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
                     <div class="grid grid-cols-1 gap-1.5 max-h-[300px] overflow-y-auto pr-1">
                         ${unitCards}
                     </div>
@@ -2762,11 +2833,14 @@
             const myGens = gameState.generals.filter(g => g.faction === gameState.playerFaction);
             list.innerHTML = myGens.map(g => {
                 const city = getCity(g.cityId);
+                const rank = g.rank || 1;
+                const promSup = rank * 40;
+                const promRp = rank * 18;
                 return `
                     <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
                         <div class="flex items-center justify-between">
                             <div>
-                                <div class="font-extrabold text-white text-sm">${g.name} <span class="text-[11px] text-amber-300">(${g.title})</span></div>
+                                <div class="font-extrabold text-white text-sm">${g.name} <span class="text-amber-400">${'★'.repeat(rank)}</span> <span class="text-[11px] text-amber-300">(${g.title})</span></div>
                                 <div class="text-[11px] text-slate-400">공격 +${Math.round(g.atkBonus * 100)}% · 방어 +${Math.round(g.defBonus * 100)}% · 위치: ${city ? getCityDisplayName(city) : '사령부'}</div>
                             </div>
                         </div>
@@ -2777,6 +2851,11 @@
                             <button type="button" onclick="activateGeneralSkill('${g.id}')" ${g.cooldown > 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg ${g.cooldown > 0 ? 'bg-slate-800 text-slate-500' : 'bg-amber-500 text-slate-950 font-extrabold'} text-[11px]">
                                 ⚡ ${g.skillName} ${g.cooldown > 0 ? `(${g.cooldown}턴)` : ''}
                             </button>
+                            ${rank < 4 ? `
+                                <button type="button" onclick="promoteGeneral('${g.id}')" class="px-3 py-1.5 rounded-lg bg-purple-600/80 hover:bg-purple-500 text-white font-extrabold text-[11px]">
+                                    🎖️ 승급 (${promSup}📦 ${promRp}🔬)
+                                </button>
+                            ` : `<span class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-amber-300 font-bold text-[11px]">최고 계급</span>`}
                         </div>
                     </div>
                 `;
